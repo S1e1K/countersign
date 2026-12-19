@@ -155,7 +155,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.cli.call_count, 3)
 
     def test_spend_limit(self):
-        self.cli.side_effect = w.Unavailable("Claude 工作区的个人消费上限已到")
+        self.cli.side_effect = w.Unavailable("Individual spend limit reached")
         self.assertRaises(w.Unavailable, self.call)
         self.assertEqual(q.load(self.d)[0]["phase"], "takeover")
         self.assertRaises(ValueError, self.call, retry=True)
@@ -313,10 +313,10 @@ class Guard(unittest.TestCase):
 
     def test_quota_distinction(self):
         self.assertIn(
-            "个人消费上限",
+            "Individual spend limit",
             w.error_kind(b'{"result":"hit your individual spend limit","id":"412429522"}'),
         )
-        self.assertNotIn("额度", w.error_kind(b'{"result":"abc","id":"412429522"}'))
+        self.assertNotIn("quota", w.error_kind(b'{"result":"abc","id":"412429522"}'))
         self.assertRaises(w.Unavailable, w.failed, b"usage limit", 1)
 
 

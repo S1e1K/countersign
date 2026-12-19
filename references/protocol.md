@@ -1,54 +1,76 @@
-# 文件协议
+# File protocol
 
-命令均从仓库根目录执行，下文省略 `python -B scripts/dispatch.py`。P 是项目号，J 是任务号。代号为 2–48 个小写字母、数字或连字符，以字母开头，避开系统设备名。输入用 UTF-8，JSON 对象不能有重复键。
+Run `python scripts/dispatch.py` followed by the commands below. Replace `P` and `J` with the project and job IDs. Use 2–48 lowercase letters, digits or hyphens, starting with a letter. Avoid device names. Use UTF-8 and unique JSON keys.
 
-## 任务书
+## Team plan
 
-`create P J --spec 文件` 只接受以下四个字段，合计编码后最多 42,000 字节。
-
-| 字段 | 格式 |
-| --- | --- |
-| `goal` | 目标、交付语言和边界，1–3,000 字符 |
-| `context` | 手选的背景文字，可为空字符串，最多 26,000 字符 |
-| `criteria` | 1–12 条互不重复的验收标准，每条最多 600 字符 |
-| `outputs` | 1–8 个文件名到检查规则的映射。规则可为空对象 |
-
-文件名只用单层英文名，字母或数字开头，主名最长 64 个字符，可含下划线或连字符。扩展名见 [FILE](../scripts/rules.py)。规则支持 `min_chars`、`max_chars`、`contains` 和 `forbid`。默认 1–30,000 字符，最多 80,000 字符。后两项是区分大小写的字符串数组。
+`plan P --spec FILE` evaluates the following structure. Use your own estimates in whole minutes. The path `plan.jobs` is keyed by job ID. Reporting lines point to owner IDs.
 
 ```json
 {
-  "goal": "按审定术语核对交付页标题",
-  "context": "使用“交付记录”作为栏目名",
-  "criteria": ["标题与审定栏目名逐字一致"],
-  "outputs": {"title.txt": {"contains": ["交付记录"], "max_chars": 12}}
+  "lead": "chief",
+  "solo": 30,
+  "overhead": 3,
+  "jobs": {
+    "heading": {"owner": "author", "reports_to": "editor", "minutes": 5, "files": ["heading.txt"]},
+    "caption": {"owner": "writer", "reports_to": "editor", "minutes": 5, "files": ["caption.txt"]},
+    "editorial": {"owner": "editor", "reports_to": "chief", "minutes": 5, "files": ["summary.md"]}
+  }
 }
 ```
 
-## 发单、回稿与返工
+- Count planning, review and final integration once in `overhead`. Each job's minutes cover only its own work. Siblings can overlap. A parent starts after its slowest child.
+- Projected elapsed minutes equal overhead plus the longest branch. Aggregate work equals overhead plus every job. A team requires independent jobs, elapsed time below `solo` and aggregate work at most `solo`. Compare like units for the same quality bar. Include expected retries. If workers must queue, do not assume overlap.
+- A plan has 1–32 jobs, one owner per job, a single lead and no more than one intermediate layer. Group leads need at least two direct reports and a separate integration output. Filenames are exclusive across the plan, ignoring case.
+- Add `--commit` in a new project to save an eligible team. Confirm `committed`. A solo decision writes no plan. Without a committed plan, standalone jobs remain available.
+- Create jobs in `first_wave` first. Use `board P --reviewer OWNER` for a group, `board P` for the lead or `list P` for all jobs. A board shows direct jobs only. Issuing, approving and verifying an integration job require intact approvals underneath it. The lead prepares its context from reviewed material. No draft is automatically shared between jobs.
 
-`issue P J` 生成 `attempt-NN/packet.json`。只交出该文件。任务包的 `output` 字段给出本轮回稿结构。协作者保留其中的 `packet_id`，把 `files` 内的占位内容替换成完整文本。返回这两个字段组成的单个 JSON 对象。换行使用 JSON 转义。不要提交整份任务包、差异补丁或 Markdown 围栏。
+## Job specification
 
-`receive P J --reply 文件` 读取本轮回稿。原始文件至多 200,000 字节，规范化后的文件对象至多 180,000 字节。编号错误时仍等待原轮回稿。编号正确但交付清单不符或内容不合格时查看 `phase` 及检查记录。外部提供的回稿文件由持有人自行保管和清理。
+`create P J --spec FILE` requires exactly four fields, up to 42,000 encoded bytes.
 
-`revise P J --note 文件` 接收一份 UTF-8 纯文本反馈，写清位置、实际行为、预期和不应改动的部分。再次 `issue` 生成新编号。重交时任务包可能带有旧稿和反馈，发送前重新审阅。`diff P J` 核查最近两份可读候选稿的摘要，按文件列出增删行数，不打印正文。没有有效稿件的轮次会跳过。
+```json
+{
+  "goal": "Check the heading against the approved wording.",
+  "context": "Approved wording is Delivery record",
+  "criteria": ["The heading exactly matches the approved wording."],
+  "outputs": {"heading.txt": {"contains": ["Delivery record"], "max_chars": 15}}
+}
+```
 
-## 验收与恢复
+| Field | Limits |
+| --- | --- |
+| `goal` | 1–3,000 characters. Include scope and language. |
+| `context` | Up to 26,000 characters. An empty string is valid. |
+| `criteria` | 1–12 distinct checks of up to 600 characters each. |
+| `outputs` | 1–8 filenames mapped to rule objects. Use `{}` for defaults. Planned jobs must match the assigned files exactly. |
 
-`status P J` 返回状态及当前轮次。仅在 `review` 状态下，从输出取得 `review_id`，再独立写验收文件。只含 `review_id` 和 `evidence` 两个字段。`evidence` 按 `criteria` 原顺序逐条填写观察或测试结果，每条 6–1,200 字符，不能重复。程序检查编号、完整性和文件一致性，无法确认依据是否真实。
+Use flat filenames with an ASCII alphanumeric first character and up to 63 additional alphanumeric, dash or underscore characters before the extension. See [allowed extensions](../scripts/rules.py). Rules support `min_chars` and `max_chars` (default 1–30,000, ceiling 80,000) and case-sensitive string lists `contains` and `forbid`.
 
-`accept P J --review 文件` 保存 `accepted/` 和 `acceptance.json`。`verify P J` 可重复核对。`finish P J --note 文件` 记录整合和复测情况。两者都可加 `--against 目标目录` 逐字节比对同名文件，换行和编码变化也会报告。各命令的 `--note` 限 3,000 字符。
+## Exchange and revision
 
-`list P` 按项目列出进度。单任务并发写会被拒绝。最多三轮回稿、四次尝试，反复读取同一待发包不计次数。异常退出导致状态遗留在 `running` 时，先核对磁盘记录和服务端结果，再用 `recover P J --note 文件` 标为中断。`takeover P J --note 文件` 终止继续派单并记录接管原因。接管后可 `finish`，不能以协作者名义通过 `verify`。
+1. `issue P J` writes `attempt-NN/packet.json`. Share only that file after review. Reissuing while waiting returns the same packet. Its `output` object is the reply template. Keep `packet_id` and replace each placeholder under `files` with full text. Return exactly those two fields as JSON.
+2. `receive P J --reply FILE` accepts up to 200,000 raw bytes and 180,000 normalized file-map bytes. A mismatched ID leaves the packet pending. Check the phase and findings after every submission.
+3. `revise P J --note FILE` records one set of corrections. Identify locations, observed behavior, expectations and what to preserve. Add `--only NAME [NAME ...]` for a complete prior draft. Include every failing file. The original context and criteria travel again. Only the selected draft bodies go back. Returning extra files fails review. The preserved files are checked locally before recomposition.
+4. Issue a fresh packet and repeat. `diff P J` summarizes changed lines in the two latest readable drafts without showing their contents.
 
-任务根目录由全局参数 `--root`、环境变量 `AGENT_HANDOFF_ROOT` 或默认路径依次确定。全局参数应放在子命令前。不要使用公开目录、符号链接或包含 `..` 的路径。稿件和任务记录使用本地明文。输入筛查是启发式规则，不能替代人工脱敏。
+## Approval and recovery
 
-## 可选直连
+`status P J` gives the current `review_id` during review. Write a separate JSON object with exactly `review_id` and `evidence`, an array of distinct observations in criterion order, each 6–1,200 characters. The CLI checks the binding and completeness. The reviewer checks the truth of each observation.
 
-文件模式不需要 Claude Code。只有用户明确授权向当前工作区外发、并且使用支持所需限制选项的官方 CLI 时才走此路径。调用可能消耗额度。请先阅读 [官方命令说明](https://code.claude.com/docs/en/cli-reference)。
+`accept P J --review FILE` saves `accepted/` and `acceptance.json`. Recheck with `verify P J`. Record integration and tests with `finish P J --note FILE`. Both verification and finish accept `--against DIR` for byte comparison of this job's named files, including line endings. Extra target files are allowed. Every note is plain text up to 3,000 characters.
 
-1. `identity` 检查本机 CLI、登录方式和工作区。使用已有直连登录，未识别工作区或能力不足时停止。
-2. `bind --workspace "完整工作区名称"` 保存本机账号与组织指纹到 `~/.agent-handoff/account.json`。只有本人明确切换后才加 `--replace`。`doctor` 复核绑定。
-3. `run P J --send` 替代该轮的 `issue` 与 `receive`。单次调用使用临时工作目录、标准输入、禁用内置工具和会话持久化的参数。不会自动把当前项目交给协作者。进程隔离选项不能替代操作系统沙箱。
-4. 只有明确核实中断并获准重试直连任务时才加 `--retry`。账号、组织策略或额度异常时由主审接管。不能把服务失败记成成功交付。
+Each job allows three rounds and four attempts. If an interrupted process leaves `running`, inspect the local and provider records before `recover P J --note FILE`. Use `takeover P J --note FILE` to stop delegation. A takeover can be closed locally without `--against` but never satisfies a dependent approval. Finish the affected branch under lead responsibility and report the exception.
 
-程序输出的 `phase` 是下一步依据。进程退出 0 只表示命令处理完毕，也可能返回 `failed`。退出 1 表示处理被拒绝或中断，退出 2 表示参数错误。
+## Storage
+
+Global `--root DIR` precedes the command and overrides `COUNTERSIGN_ROOT`. The default is `~/.countersign/jobs`. Keep plaintext packets, evidence and drafts private. Avoid links and parent traversal. Input filtering is heuristic. Review each outgoing packet yourself, including feedback and previous drafts.
+
+## Optional direct delivery
+
+Only use this route with permission to send the selected data to the bound workspace. It may consume quota. Check the [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference) for supported options.
+
+1. `identity` checks the CLI, direct login and workspace. Stop if the workspace or required capabilities cannot be confirmed.
+2. `bind --workspace "exact name"` saves a local identity fingerprint in `~/.countersign/account.json`. Use `--replace` only for an intentional switch. Verify with `doctor`.
+3. `run P J --send` replaces issue and receive for that round. It uses a temporary working directory, standard input and flags to disable built-in tools and session persistence. These flags do not provide operating system isolation.
+4. After an interruption, check the outcome and charges before explicitly adding `--retry`. The adapter is covered by offline tests only.

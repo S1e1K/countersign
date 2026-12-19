@@ -20,7 +20,7 @@ rather than patches. Meet all mandatory content, size, and exclusion rules. Writ
 ALLOWED_MODELS = ("sonnet", "haiku", "opus")
 MAX_INPUT = 80000
 MAX_REPLY = 180000
-PIN = Path.home() / ".agent-handoff" / "account.json"
+PIN = Path.home() / ".countersign" / "account.json"
 
 
 class WorkerError(RuntimeError):
@@ -37,7 +37,7 @@ def executable():
         return str(local_cli)
     path = shutil.which("claude.exe" if os.name == "nt" else "claude")
     if not path or Path(path).resolve().parent == Path.cwd().resolve():
-        raise Unavailable("找不到 Claude Code 官方 CLI。")
+        raise Unavailable("Claude Code executable not found.")
     return str(Path(path).absolute())
 
 
@@ -97,9 +97,9 @@ def invoke(cmd, payload=b"", timeout=30):
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
     except subprocess.TimeoutExpired:
-        raise WorkerError("Claude 超时，已停止等待。结果未确认，不自动重发。") from None
+        raise WorkerError("Claude timed out. Check the attempt before retrying.") from None
     except OSError as err:
-        raise WorkerError(f"无法启动 Claude Code，系统错误 {err.errno}") from None
+        raise WorkerError(f"Cannot start Claude Code. System error {err.errno}") from None
 
 
 def login():
@@ -107,7 +107,7 @@ def login():
     v = invoke([cli, "--version"])
     ver = v.stdout.decode("utf-8", "replace").strip()
     if not re.fullmatch(r"[\d.]+ \(Claude Code\)", ver):
-        raise WorkerError("不能确认 Claude Code 版本。")
+        raise WorkerError("Cannot identify the Claude Code version.")
     h = invoke([cli, "--help"]).stdout
     if any(
         flag not in h
@@ -121,18 +121,18 @@ def login():
             b"--no-chrome",
         ]
     ):
-        raise WorkerError("本机 Claude Code 缺少所需的隔离选项。")
+        raise WorkerError("Required isolation flags are unavailable.")
     ret = invoke([cli, "auth", "status", "--json"])
     try:
         s = json.loads(ret.stdout)
     except (ValueError, UnicodeError):
-        raise WorkerError("不能读取 Claude 官方登录状态。") from None
+        raise WorkerError("Cannot read Claude login status.") from None
     if not isinstance(s, dict) or ret.returncode or s.get("loggedIn") is not True:
-        raise Unavailable("Claude Code 未登录。")
+        raise Unavailable("Sign in to Claude Code first.")
     if s.get("authMethod") != "claude.ai" or s.get("apiProvider") != "firstParty":
-        raise Unavailable("当前并非 Claude 账号直连，已停止，未改用 API 计费。")
+        raise Unavailable("A first-party session is required. No billing fallback.")
     if not s.get("orgId") or not s.get("email") or not s.get("orgName"):
-        raise Unavailable("无法识别登录工作区，未发出任务。")
+        raise Unavailable("No identifiable workspace. Nothing sent.")
     fingerprint = sha256(
         json.dumps([s["orgId"], s.get("email")], ensure_ascii=False).encode()
     ).hexdigest()
@@ -156,7 +156,9 @@ def doctor():
     except (ValueError, OSError):
         pin = {}
     if not isinstance(pin, dict) or auth.pop("identity") != pin.get("identity"):
-        raise Unavailable("Claude 账号或工作区与绑定不符，未发送。请核对登录与绑定。")
+        raise Unavailable(
+            "Claude identity or workspace does not match the local binding. Nothing sent."
+        )
     return auth
 
 
@@ -168,9 +170,9 @@ def error_kind(data):
         pass
     s = data.lower()[:1800]
     if b"individual spend limit" in s:
-        return "Claude 工作区的个人消费上限已到"
+        return "Individual spend limit reached"
     if b"spend limit" in s or b"spending limit" in s or b"out of credits" in s:
-        return "Claude 工作区的消费额度不足"
+        return "Workspace credit exhausted"
     if any(
         v in s
         for v in (
@@ -182,15 +184,15 @@ def error_kind(data):
             b"quota",
         )
     ) or re.search(rb"\b429\b", s):
-        return "Claude 额度或频率受限"
+        return "Claude quota or rate limit reached"
     if any(
         v in s for v in (b"unauthorized", b"authentication", b"not logged", b"please run /login")
     ) or re.search(rb"\b401\b", s):
-        return "Claude 登录已失效"
+        return "Claude authentication expired"
     if any(
         v in s for v in (b"not available", b"forbidden", b"not allowed", b"permission denied")
     ) or re.search(rb"\b403\b", s):
-        return "账号、网络或组织策略未允许此请求"
+        return "Access denied by account, network or organization policy"
     if any(
         v in s
         for v in (
@@ -203,20 +205,20 @@ def error_kind(data):
             b"connection error",
         )
     ):
-        return "Claude 网络不可用"
+        return "Claude network unavailable"
     if b"unknown option" in s or b"invalid option" in s:
-        return "本机 CLI 参数不兼容"
-    return "Claude 调用未成功"
+        return "Unsupported CLI flags"
+    return "Claude request failed"
 
 
 def failed(data, code):
     kind = error_kind(data)
     err = (
         Unavailable
-        if any(x in kind for x in ("额度", "消费", "登录", "组织策略"))
+        if any(x in kind for x in ("quota", "spend", "credit", "authentication", "policy"))
         else WorkerError
     )
-    raise err(f"{kind}（退出码 {code}），未自动重发。")
+    raise err(f"{kind} (exit code{code}). No automatic retry.")
 
 
 def send(request, model="sonnet", effort="low", timeout=210, auth=None):
@@ -225,11 +227,11 @@ def send(request, model="sonnet", effort="low", timeout=210, auth=None):
         or effort not in ("low", "medium", "high")
         or not 20 <= timeout <= 600
     ):
-        raise WorkerError("模型、推理强度或超时参数有误。")
+        raise WorkerError("Invalid model, effort or timeout.")
     cli = (auth or doctor())["cli"]
     payload = json.dumps(request, ensure_ascii=False).encode("utf-8")
     if len(payload) > MAX_INPUT:
-        raise WorkerError("材料超过 80 KB，请拆成更小的工作项。")
+        raise WorkerError("Input exceeds 80 KB. Split this job.")
     cmd = [
         cli,
         "-p",
@@ -258,7 +260,7 @@ def send(request, model="sonnet", effort="low", timeout=210, auth=None):
     try:
         env = json.loads(r.stdout)
     except (ValueError, UnicodeError):
-        raise WorkerError("CLI 返回格式异常，未自动重发。") from None
+        raise WorkerError("Invalid CLI response. No automatic retry.") from None
     if (
         not isinstance(env, dict)
         or env.get("is_error") is not False
@@ -271,10 +273,10 @@ def send(request, model="sonnet", effort="low", timeout=210, auth=None):
         or not result.strip()
         or len(result.encode("utf-8")) > MAX_REPLY
     ):
-        raise WorkerError("Claude 输出为空或超出 180 KB 限额。")
+        raise WorkerError("Empty response or more than 180 KB returned.")
     usage = env.get("usage") or {}
     if not isinstance(usage, dict) or not isinstance(env.get("modelUsage") or {}, dict):
-        raise WorkerError("用量字段异常，未自动重发。")
+        raise WorkerError("Invalid usage data. No automatic retry.")
     metrics = {
         k: usage[k]
         for k in (
