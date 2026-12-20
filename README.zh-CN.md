@@ -1,67 +1,49 @@
 # Countersign
 
-**协作与验收** · [English](README.md)
+[English](README.md) · [逐轮实测](benchmarks/field.md) · [使用规则](skills/countersign/SKILL.md)
 
-同一份稿件退回两次，协作者发来了第一轮的回复。又或者，审过的文件和最后合入项目的文件差了一行。怎么在交接时发现？
+一件事交给两个人做，末了我还得在中间传半天话。早知如此，倒不如我自己来。
 
-每次发单都有独立的 `packet_id`。每次验收都要对应本任务、本轮和这批文件的 `review_id`。即使重交的内容完全相同，也要重新核对本轮依据。整合后还能把项目中的文件和验收稿逐字节比对。
+所以我给 Countersign 定了个规矩。谁接下这件事，谁就负责到底。能自己做完的，自己做。确实值得分工，负责人也领一份活，最后把各处接起来，亲自验一遍。
+
+## 装在当前项目
+
+```sh
+npx --yes skills@1.11.0 add S1e1K/countersign -p -a codex --copy -y
+```
+
+重新打开项目会话，直接把任务和验收要求交给 Countersign，说明是否允许分工。派给谁、给他看什么、哪几处该返工，都由负责人处理。平时直接对话即可。需要用到本地脚本时，准备 Python 3.10 或更高版本就够了。
+
+用 `npx --yes skills@1.11.0 update countersign -p -y` 更新。
+
+## 接着上回做
+
+前面的事，负责人得记得。后来接手的人未必需要从头听一遍。
+
+哪句话还作数，哪句话已经收回，手里这一页要改到什么程度，依据在哪儿。把这些交代清楚，就可以动笔了。再碰上改动，先核对手里的版本。对得上，只说改了哪几处。对不上，补齐他眼下要用的那一份。
+
+- [分发材料与收稿](skills/countersign/references/context.md)只带上各自需要的原文。一处返工，其余有效的稿件照旧保留。
+- [异地协作与验收](skills/countersign/references/protocol.md)核对交回来的版本，再检查最后装到一起的文件。
+- [核算投入与贡献](skills/countersign/references/accounting.md)逐人记录用量，撤回各自改动，看看有哪些验收项会重新失败。
+
+工具不会自己翻阅聊天记录或启动其他模型。能否分工取决于使用环境。向外部服务直接投递，需要另行授权并明确执行发送操作。
 
 ## 什么时候值得分工
 
-只设一位总负责人对接用户、决定范围和最终交付。默认直接分给执行者。需要合并至少两份独立成果时才设一层组长，组长必须有自己的交付文件。每个文件只有一位负责人。
+把六个模块交给三个人，程序统一收稿和检查，用时约是同样做法下单人的一半，Token 仍要花两倍多。换成查阅新旧源码，让三个人分别看自己要用的现行内容，输入量比每人从头读一遍少了约一半。
 
-先按[计划格式](references/protocol.md#team-plan)填写估时，运行 `python scripts/dispatch.py plan project --spec ../plan.json`。只有分工能缩短预计历时、总工时不增加且有独立任务时才建议组队。加 `--commit` 将合格计划写入空项目。工具不会自动启动协作者。
+我把[单人的成绩](benchmarks/field.md)也留着。多叫来一个人，到底帮了多少忙，总该有个参照。
 
-从 `first_wave` 开始。用 `board project --reviewer 负责人代号` 看直属任务，省略负责人则看总负责人面板。下级未通过验收或验收稿被改动，上级就无法通过复核。遇到返工，用 `revise project task --note ../changes.txt --only 文件名` 只退回有问题的文件，合并后重新检查整单。可复跑[交接数据量实验](benchmarks/README.md)。
+## 两件工具放在一处
 
-## 从本地开始
-
-Python 3.10 或更高版本，只用标准库。默认通过 JSON 文件交接，无需账号、密钥或常驻服务。主审负责拆分任务、复核内容和整合，协作者只收到选定的任务包。
-
-[任务书和回稿格式](references/protocol.md) · [技能入口](SKILL.md) · [跨进程测试](tests/test_cli.py)
-
-### 一次交接
-
-在仓库根目录运行。将 `project` 和 `task` 换成你的项目号和任务号，任务书、回稿和验收依据请放在仓库外的私有目录。
+也可以在 Codex 里订阅 XKX 目录，按需安装。另一件工具 [Colophon](https://github.com/S1e1K/colophon) 用来检查网站交付包。
 
 ```sh
-python -B scripts/dispatch.py create project task --spec ../task.json
-python -B scripts/dispatch.py issue project task
-python -B scripts/dispatch.py receive project task --reply ../reply.json
-python -B scripts/dispatch.py status project task
+codex plugin marketplace add S1e1K/countersign
+codex plugin add countersign@xkx
+codex plugin add colophon@xkx
 ```
 
-`issue` 把任务包写入任务目录并输出到终端。检查它包含的上下文和旧稿后，只把这份包交给授权的协作者。重复读取待回复的任务包会返回同一编号。`receive` 成功只表示收稿流程完成，务必读取返回的 `phase`。
+用 `codex plugin marketplace upgrade xkx` 刷新目录。每件工具选一种安装方式即可。刷新目录后，另行核对已安装的版本。
 
-| 当前状态 | 下一步 |
-| --- | --- |
-| `waiting` | 等待匹配编号的回稿。错误编号不会消耗本轮 |
-| `failed` | 看检查结果，用 `revise` 汇总返工要求 |
-| `review` | 审阅原文并独立验证。接受、退回或接管 |
-| `accepted` | 已存验收稿和依据。整合前后分别核对文件 |
-| `blocked` 或遗留的 `running` | 核查调用状态及费用，避免重复派单 |
-| `takeover` | 主审接管，单独记录补做的工作 |
-| `done` | 已登记整合结果。接管结单不会生成虚假的验收稿 |
-
-### 验收和整合
-
-```sh
-python -B scripts/dispatch.py accept project task --review ../review.json
-python -B scripts/dispatch.py verify project task
-python -B scripts/dispatch.py finish project task --against ../target --note ../result.txt
-```
-
-`accept` 检查验收编号和逐条依据，重新读取候选文件，单独保存验收副本。整合由主审执行。`--against` 只读核对指定目录中的约定文件，允许额外的项目文件。若还需二次编辑，请单独记录差异并复测。
-
-## 适用边界
-
-- 一个任务处理一组小型文本文件。规则能核对文件名、关键词、长度、JSON 和 Python 语法。判断内容是否正确仍由主审负责。
-- 默认任务记录存放在 `~/.countersign/jobs`，包含明文稿件和反馈。摘要帮助发现意外变更，不能防止能改写整个任务库的人伪造记录。
-- 默认流程不发起模型请求。可选的 [Claude Code 直连](references/protocol.md#optional-direct-delivery) 需显式授权、绑定工作区并传入 `--send`。该通道有离线模拟测试，未做在线账号验收。未授权的内容不要放入任务。
-- 安装成技能时，把仓库按 `countersign` 命名放入技能目录，保留 `scripts` 和 `references`。不需要安装其他技能。
-
-运行 `python -B -m unittest discover -s tests -v`。测试检查错单、过期验收、重放、返工、接管、内容改动、异常中断及隔离规则，全程不联系模型服务。
-
----
-
-© XKX · [个人展馆](https://kexiangxiong.com/zh)
+© [XKX](https://kexiangxiong.com)

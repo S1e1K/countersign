@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts"))
 import dispatch as d
 import team
 
@@ -37,7 +37,7 @@ class Teams(unittest.TestCase):
         self.p = self.root / "volume"
         self.data = tree()
 
-    def commit(self):
+    def commit(self, *extra):
         path = self.root / "plan.json"
         d.save(path, self.data)
         with (
@@ -53,12 +53,58 @@ class Teams(unittest.TestCase):
                     "--spec",
                     str(path),
                     "--commit",
+                    *extra,
                 ],
             ),
             patch.object(d, "emit") as log,
         ):
             d.main()
             return log.call_args.args[0]
+
+    def test_one_worker_needs_an_independent_lead_deliverable(self):
+        self.data["jobs"] = {"figures": self.data["jobs"]["figures"]}
+        self.assertEqual(team.plan(self.data)["decision"], "solo")
+        self.data["lead_work"] = {"minutes": 8, "files": ["review.md"]}
+        result = self.commit()
+        self.assertEqual(result["decision"], "team")
+        self.assertEqual(
+            result["estimated_minutes"], {"solo": 30, "parallel": 11, "aggregate": 16}
+        )
+        self.assertEqual(result["lead_outputs"], ["review.md"])
+        self.assertEqual(result["first_wave"], ["figures"])
+        self.data["lead_work"]["files"] = ["DIAGRAM.txt"]
+        self.assertRaises(ValueError, team.plan, self.data)
+
+    def test_history_can_veto_a_fast_estimate(self):
+        path = self.root / "prior.jsonl"
+
+        def history(cost):
+            rows = [
+                dict(
+                    case=str(i),
+                    arm=arm,
+                    passed=True,
+                    seconds=20 if arm == "solo" else 12,
+                    tokens=300 if arm == "solo" else cost,
+                    interruptions=0,
+                    revisions=0,
+                    handoff_bytes=None,
+                )
+                for i in range(3)
+                for arm in ("solo", "countersign")
+            ]
+            path.write_bytes(b"".join(d.encode(row) + b"\n" for row in rows))
+
+        history(320)
+        result = self.commit("--history", str(path))
+        self.assertFalse(result["committed"])
+        self.assertIn("history: higher total tokens", result["reasons"])
+        self.assertFalse((self.p / "team.json").exists())
+        history(260)
+        self.data["solo"] = 10
+        self.assertFalse(self.commit("--history", str(path))["committed"])
+        self.data["solo"] = 30
+        self.assertTrue(self.commit("--history", str(path))["committed"])
 
     def test_critical_path_and_work(self):
         estimate = team.plan(self.data)

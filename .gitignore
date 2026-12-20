@@ -16,3 +16,8 @@ reply.json
 review.json
 packet.json
 account.json
+board.json
+received.json
+previous.json
+change.json
+history.jsonl

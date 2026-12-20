@@ -1,0 +1,33 @@
+{
+  "name": "xkx",
+  "interface": {
+    "displayName": "XKX"
+  },
+  "plugins": [
+    {
+      "name": "countersign",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "colophon",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/S1e1K/colophon.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

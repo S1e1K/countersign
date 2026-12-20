@@ -1,0 +1,9 @@
+{"case":"delivery-1","arm":"solo","passed":true,"seconds":61.605,"tokens":79984,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-1","arm":"reference","passed":true,"seconds":58.132,"tokens":383331,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-1","arm":"countersign","passed":true,"seconds":62.409,"tokens":222008,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-2","arm":"reference","passed":true,"seconds":60.842,"tokens":401697,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-2","arm":"countersign","passed":true,"seconds":61.159,"tokens":239305,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-2","arm":"solo","passed":true,"seconds":63.522,"tokens":98093,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-3","arm":"countersign","passed":true,"seconds":66.909,"tokens":271267,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-3","arm":"solo","passed":true,"seconds":62.753,"tokens":98470,"interruptions":0,"revisions":0,"handoff_bytes":null}
+{"case":"delivery-3","arm":"reference","passed":true,"seconds":58.269,"tokens":412307,"interruptions":0,"revisions":0,"handoff_bytes":null}

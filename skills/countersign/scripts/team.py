@@ -13,7 +13,8 @@ def minutes(x, allow_zero=False):
 
 def plan(data):
     need(
-        isinstance(data, dict) and set(data) == {"lead", "solo", "overhead", "jobs"},
+        isinstance(data, dict)
+        and set(data) - {"lead_work"} == {"lead", "solo", "overhead", "jobs"},
         "Expected lead, solo, overhead and jobs",
     )
     lead = safe_id(data["lead"])
@@ -23,6 +24,28 @@ def plan(data):
     need(isinstance(jobs, dict) and 1 <= len(jobs) <= 32, "Provide 1–32 jobs")
     people = {lead}
     outputs = {}
+    lead_minutes = 0
+
+    def own_files(key, files):
+        need(isinstance(files, list) and 1 <= len(files) <= 8, "Specify the output files")
+        for name in files:
+            need(
+                isinstance(name, str)
+                and FILE.fullmatch(name)
+                and not RESERVED.fullmatch(name.split(".")[0]),
+                "Invalid output name",
+            )
+            need(name.casefold() not in outputs, "Multiple writers for the same file")
+            outputs[name.casefold()] = key
+
+    if "lead_work" in data:
+        work = data["lead_work"]
+        need(
+            isinstance(work, dict) and set(work) == {"minutes", "files"},
+            "Expected lead work minutes and files",
+        )
+        lead_minutes = minutes(work["minutes"])
+        own_files(lead, work["files"])
     for key, row in jobs.items():
         safe_id(key)
         need(
@@ -34,17 +57,7 @@ def plan(data):
         people.add(owner)
         safe_id(row["reports_to"])
         minutes(row["minutes"])
-        files = row["files"]
-        need(isinstance(files, list) and 1 <= len(files) <= 8, "Specify the output files")
-        for name in files:
-            need(
-                isinstance(name, str)
-                and FILE.fullmatch(name)
-                and not RESERVED.fullmatch(name.split(".")[0]),
-                "Invalid output name",
-            )
-            need(name.casefold() not in outputs, "Multiple writers for the same file")
-            outputs[name.casefold()] = key
+        own_files(key, row["files"])
 
     children = {p: [] for p in people}
     for key, row in jobs.items():
@@ -65,11 +78,11 @@ def plan(data):
             costs.append(row["minutes"] + visit(row["owner"], level + 1))
         return max(costs, default=0)
 
-    wall = overhead + visit(lead, 0)
+    wall = overhead + max(lead_minutes, visit(lead, 0))
     need(len(depth) == len(jobs), "Cyclic or disconnected reporting lines")
-    work = overhead + sum(item["minutes"] for item in jobs.values())
+    work = overhead + lead_minutes + sum(item["minutes"] for item in jobs.values())
     reasons = []
-    if len(jobs) < 2 or max(depth.values()) == len(jobs):
+    if not lead_minutes and (len(jobs) < 2 or max(depth.values()) == len(jobs)):
         reasons.append("no independent lanes")
     if wall >= solo:
         reasons.append("no projected time saving")
@@ -79,6 +92,7 @@ def plan(data):
         "decision": "solo" if reasons else "team",
         "reasons": reasons,
         "lead": lead,
+        "lead_outputs": data.get("lead_work", {}).get("files", []),
         "estimated_minutes": {"solo": solo, "parallel": wall, "aggregate": work},
         "first_wave": sorted(k for k, r in jobs.items() if not children[r["owner"]]),
         "plan_id": digest(data),

@@ -1,59 +1,47 @@
 # Countersign
 
-**One lead. One writer per file. Only the changes go back.**
+[中文](README.zh-CN.md) · [What I measured](benchmarks/field.md) · [Skill](skills/countersign/SKILL.md)
 
-[中文](README.zh-CN.md) · [Skill](SKILL.md) · [File protocol](references/protocol.md) · [Measurements](benchmarks/README.md)
+If I give a job to two people and spend the evening carrying messages between them, I might as well have done it myself.
 
-Countersign helps a lead decide when to split a task, route work to the right reviewer and check that the files integrated are the ones approved. It works with people or agents exchanging small text files. Python 3.10+, standard library only. The default workflow stays offline.
+I wrote Countersign to keep one person responsible for the result. The lead works on a piece of the job, gives each writer the evidence they need, and checks the assembled work. On a short job the lead can simply finish it.
 
-## Decide whether to delegate
-
-The lead owns the user conversation and the final result. Assign independent work directly. Add a group lead only to combine at least two contributions into a deliverable of their own. A reviewer sees direct reports on their board, with the evidence below each report checked recursively.
+## Install in this project
 
 ```sh
-python scripts/dispatch.py plan project --spec ../plan.json
-python scripts/dispatch.py plan project --spec ../plan.json --commit
-python scripts/dispatch.py board project
+npx --yes skills@1.11.0 add S1e1K/countersign -p -a codex --copy -y
 ```
 
-The [plan format](references/protocol.md#team-plan) records estimated solo time, coordination overhead and the work assigned to each owner. The first command is a dry run. Commit only if the estimate makes sense. A plan stays solo if splitting would take as long, increase total work or leave no independent tasks. The estimates assume available workers. The CLI does not start a team.
+Open the project in a new session. Give Countersign the actual job, what must hold at delivery, and whether a team is authorized. The lead handles routing and corrections. You can use the workflow in plain conversation. The local helpers use Python 3.10+ and its standard library.
 
-## Hand off one job
+Update with `npx --yes skills@1.11.0 update countersign -p -y`.
 
-Use a planned job or skip planning for a standalone exchange. Run from the repository root. Keep [task, reply and review files](references/protocol.md#job-specification) in a private location.
+## What a second reader gets
+
+I keep the history. A new writer gets the current rules, their part of the work, and the relevant source passages. Someone returning to the same assignment can take just the changes if they still have the right version. A withdrawal travels with the update.
+
+- [Route evidence and collect returns](skills/countersign/references/context.md). Refresh a stale view. Keep intact contributions when another writer needs a correction.
+- [Review a separate handoff](skills/countersign/references/protocol.md). Tie acceptance to the files and check the integrated target.
+- [Account for the work](skills/countersign/references/accounting.md). Compare all participants’ usage with the checks that fail when their changes are removed.
+
+The local tools do not read chat history or start workers on their own. The host must support delegation. Optional direct delivery requires a separate account, authorization and an explicit send action.
+
+## When I would split the work
+
+On a six-module repair, three writers with a local controller finished in about half the time of a single writer using the same shortcut. They still used more than twice the tokens. On a source review, giving each reader just the relevant current files roughly halved group input compared with replaying the archive to everyone.
+
+I keep the solo result in the [run record](benchmarks/field.md). It is the number a team has to beat.
+
+## One catalog
+
+To install through the Codex plugin catalog instead, register XKX once. Add the tools you want. [Colophon](https://github.com/S1e1K/colophon) checks static site deliveries.
 
 ```sh
-python scripts/dispatch.py create project task --spec ../task.json
-python scripts/dispatch.py issue project task
-python scripts/dispatch.py receive project task --reply ../reply.json
-python scripts/dispatch.py status project task
+codex plugin marketplace add S1e1K/countersign
+codex plugin add countersign@xkx
+codex plugin add colophon@xkx
 ```
 
-Inspect the packet before sharing it. A late reply from an earlier round cannot replace the current draft. Read the returned `phase`. A successful receipt can still report `failed`.
-
-**Need a correction?** Collect all findings in one note. Run `revise project task --note ../changes.txt --only section.md`, then issue and receive again. Omit `--only` for a full rewrite. Unchanged drafts stay local during a scoped revision. The complete set is checked again after merging.
-
-**Ready to accept?** Independently check each criterion and record the evidence with the current `review_id`. Integrate the accepted files yourself, then compare them with the target.
-
-```sh
-python scripts/dispatch.py accept project task --review ../review.json
-python scripts/dispatch.py verify project task
-python scripts/dispatch.py finish project task --against ../target --note ../result.txt
-```
-
-## What changes in practice?
-
-In a [reproducible local comparison](benchmarks/README.md), correcting one of eight equal files reduced the revision exchange from **33,185 to 4,653 bytes**. Correcting all eight saved nothing. Final files matched in every case. These figures measure serialized messages. Timing, model usage and pass rates require separate trials.
-
-## Limits and verification
-
-- A job handles up to eight text files. Checks cover names, content rules and selected syntax. A reviewer still has to establish correctness.
-- Local records include plaintext drafts. Digests help catch accidental edits. Anyone with write access to the whole store can rewrite records. Reporting lines do not authenticate users.
-- [Optional direct delivery](references/protocol.md#optional-direct-delivery) requires explicit authorization. Offline tests simulate that adapter. No live account was used to validate it.
-- For skill discovery, place this repository in a folder named `countersign` under your skills directory. Keep `scripts/` and `references/` alongside [SKILL.md](SKILL.md).
-
-Run `python -B -m unittest discover -s tests -v` to check planning, stale replies, revisions, interruption recovery and integration integrity.
-
----
+Refresh the catalog with `codex plugin marketplace upgrade xkx`. Choose one installation route per tool. A catalog refresh alone does not verify the installed version.
 
 © [XKX](https://kexiangxiong.com)

@@ -20,6 +20,7 @@ from rules import (
     encode,
     folder,
     link,
+    make_private,
     need,
     read,
     read_files,
@@ -106,7 +107,7 @@ def create(d, spec):
     if plan:
         team.check_scope(plan, d.name, spec)
     folder(d.parent)
-    d.mkdir(mode=0o700, exist_ok=False)
+    make_private(d, exist_ok=False)
     s = {
         "schema": 1,
         "job": d.name,
@@ -191,7 +192,7 @@ def request(d, s, spec):
 
 def put_files(d, files):
     folder(d.parent)
-    d.mkdir(mode=0o700, exist_ok=False)
+    make_private(d, exist_ok=False)
     for name, value in files.items():
         with (d / name).open("xb") as f:
             f.write(value.encode("utf8"))
@@ -276,7 +277,7 @@ def issue(d, s, spec):
     }
     s["attempts"] += 1
     ad = round_dir(d, s["attempts"])
-    ad.mkdir(mode=0o700)
+    make_private(ad)
     save(ad / "packet.json", packet)
     s["pending"] = digest(packet)
     s["request_bytes"] = len(encode(packet))
@@ -332,7 +333,7 @@ def run(d, s, spec, model="sonnet", effort="low", timeout=210, retry=False):
     s["attempts"] += 1
     n = s["attempts"]
     ad = round_dir(d, n)
-    ad.mkdir(mode=0o700, exist_ok=False)
+    make_private(ad, exist_ok=False)
     update(d, s, "running", f"Claude {model} / {effort}, input {len(encode(msg))} bytes")
     try:
         raw, usage = worker.send(msg, model, effort, timeout, auth)
@@ -531,6 +532,9 @@ def main():
     propose.add_argument("project", type=safe_id)
     propose.add_argument("--spec", type=Path, required=True)
     propose.add_argument(
+        "--history", type=Path, help="matched prior trials for this workload and team size"
+    )
+    propose.add_argument(
         "--commit", action="store_true", help="bind a qualifying plan to a new project"
     )
     report = sub.add_parser("board", help="show only a reviewer's direct reports")
@@ -610,6 +614,14 @@ def main():
     if a.op == "plan":
         data = read(a.spec)
         result = team.plan(data)
+        if a.history:
+            from score import load_trials, score
+
+            advice = score(load_trials(a.history), allow_pair=True)["optional_delegation"]
+            result["history"] = advice
+            if advice["default"] == "solo":
+                result["decision"] = "solo"
+                result["reasons"].extend("history: " + r for r in advice["reasons"])
         result["committed"] = False
         if a.commit and result["decision"] == "team":
             p = project(root, a.project, True)

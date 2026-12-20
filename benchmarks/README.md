@@ -1,5 +1,7 @@
 # Measuring coordination cost
 
+See [the measured runs](field.md) for the comparison with solo work and a parallel dispatch workflow.
+
 ## What scoped revisions save
 
 Run `python -B benchmarks/revisions.py` from the repository root. The script exercises the file protocol in isolated directories. It counts the compact UTF-8 JSON packet and reply in both directions. Each file holds 2,000 ASCII characters. The first exchange is identical in size. The second requests either all files or only the affected files. The run fails if either final set differs from the expected contents or if their digests differ.
@@ -20,7 +22,7 @@ The baseline is Countersign's own full revision path. There is no model call. Re
 1. Freeze a reference workflow and revision, the starting files, acceptance tests, time budget, model settings and available tools. Record all of these alongside the run. Include tightly coupled jobs, independent jobs, partial revisions and failures. Decide pass criteria before starting.
 2. Run each case solo, with the reference and with Countersign. Rotate order and start with clean state. Keep the same brief. If Countersign elects solo, keep the result in its original arm. Give each repeat a new case ID shared by all three arms.
 3. Evaluate outputs without showing the reviewer which workflow produced them. Record failures and timeouts. Charge all planning, workers, review, retries and integration to the arm that used them.
-4. Run `python -B benchmarks/score.py run.jsonl`. Supply one JSON object per line with exactly the fields below. Keep raw transcripts private.
+4. Run `python -B skills/countersign/scripts/score.py run.jsonl`. Supply one JSON object per line with exactly the fields below. Use `--pair` to omit the reference in every case. Keep raw transcripts private.
 
 | Field | Definition |
 | --- | --- |
@@ -31,6 +33,6 @@ The baseline is Countersign's own full revision path. There is no model call. Re
 | `tokens` | Positive integer total across participants, using the same accounting convention |
 | `interruptions` | Number of requests requiring the user to respond after the brief |
 | `revisions` | Number of correction rounds requested after initial delivery |
-| `handoff_bytes` | UTF-8 bytes exchanged between participants, counting every direction and recipient |
+| `handoff_bytes` | UTF-8 bytes exchanged between participants, counting every direction and recipient. Use `null` for unknown bytes |
 
-Report pass rates and quality regressions first. Totals include failed runs. Paired medians use only cases where both arms passed and subtract the baseline from Countersign. Negative deltas mean less was used. A faster case counts as a win only if neither tokens nor user interruptions increase. Publish denominators and failure cases. With missing usage data, leave the comparison unscored.
+Report pass rates and quality regressions first. Totals include failed runs. Paired medians use only cases where both arms passed and subtract the baseline from Countersign. Negative deltas mean less was used. A faster case counts as a win only if neither tokens nor user interruptions increase. Publish denominators and failure cases. With missing usage data, leave the comparison unscored. The [history policy](../skills/countersign/references/accounting.md) provides a conservative recommendation.

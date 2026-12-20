@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -14,7 +15,9 @@ RESERVED = re.compile(r"(?:con|prn|aux|nul|com[1-9]|lpt[1-9])\Z", re.I)
 SENSITIVE = re.compile(
     r"-----BEGIN [^-\n]{0,50}PRIVATE KEY-----|(?:sk-(?:ant-)?|gh[pousr]_|github_pat_|xox[baprs]-)[a-z0-9_-]{12,}"
     r"|(?:AKIA|ASIA)[A-Z0-9]{16}|(?:[\\/]Users[\\/]|/home/)[^/\\\s]+[\\/]|\b[a-z]:[\\/](?!/)|file://"
-    r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?<!\d)1[3-9][0-9]{9}(?!\d)"
+    # RFC 2606 reserves these three exact second-level domains for documentation.
+    r"|[\w.+-]+@(?!example\.(?:com|org|net)(?![\w.-]))[\w.-]+\.[a-z]{2,}"
+    r"|(?<!\d)1[3-9][0-9]{9}(?!\d)"
     r"|https?://[^\s/?#]*:[^/\s]*@|https?://[^\s]*[?&](?:code|token|key|signature)="
     r"|(?:api[_-]?key|password|passwd|auth[_-]?token|access[_-]?token|client[_-]?secret|密码|口令|令牌|密钥)"
     r"[\s'\"”]*[=:：][\s'\"“]*[^\s'\",}]{3,}|(?:bearer|authorization:)\s+[a-z0-9._/-]{8,}"
@@ -171,13 +174,22 @@ def link(p):
     )
 
 
+def make_private(path, **kwargs):
+    # Windows restricted tokens need the ACL inherited from the private work root.
+    # A POSIX mode of 0700 requests a special Windows ACL on recent Python builds.
+    if os.name == "nt":
+        path.mkdir(**kwargs)
+    else:
+        path.mkdir(mode=0o700, **kwargs)
+
+
 def folder(p, create=False):
     p = Path(p).absolute()
     need(".." not in p.parts, "Avoid parent directory segments")
     for q in [*reversed(p.parents), p]:
         need(not link(q), "Links and reparse points are not supported")
     if create:
-        p.mkdir(mode=0o700, parents=True, exist_ok=True)
+        make_private(p, parents=True, exist_ok=True)
     need(p.is_dir(), "Missing directory")
     return p
 

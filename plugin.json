@@ -1,0 +1,9 @@
+{
+  "name": "countersign",
+  "version": "1.0.0",
+  "description": "Delegate independent work, check the result and measure coordination cost.",
+  "author": {
+    "name": "XKX"
+  },
+  "homepage": "https://github.com/S1e1K/countersign"
+}

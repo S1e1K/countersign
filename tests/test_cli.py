@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-COMMAND = Path(__file__).resolve().parents[1] / "scripts" / "dispatch.py"
+COMMAND = Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts" / "dispatch.py"
 
 
 class OfflineCLI(unittest.TestCase):
