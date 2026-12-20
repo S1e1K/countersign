@@ -60,3 +60,5 @@ Exit 0 indicates structurally complete returns. Exit 1 lists required correction
 ## Measure the whole exchange
 
 Count the cost of building the view, reading it, running tools, correcting omissions, and checking the result. Use the same acceptance checks as a solo run. Record initial input, later input, cached input and output separately. A small assignment alone can leave subsequent model calls as the largest expense.
+
+A retained session can minimize new input while a fresh, narrower request can minimize total input. Check both counters when the history grows. When a host reports cumulative usage for a resumed session, subtract the preceding total before attributing the next turn. The cost of cached input depends on the host. If session retention is uncertain or changed rules would expose private material, start fresh.

@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts"))
-from recap import summarize
+from recap import continuation, summarize
 from score import score, load_trials
 
 
@@ -34,6 +34,20 @@ class Recalculation(unittest.TestCase):
             summarize([rows[0], rows[0]])
         with self.assertRaises(ValueError):
             summarize([dict(rows[0], total_tokens="0")])
+
+    def test_completed_turns_are_scored_separately(self):
+        path = Path(__file__).resolve().parents[1] / "benchmarks" / "continuation.csv"
+        with path.open(encoding="utf8", newline="") as f:
+            rows = list(csv.DictReader(f))
+        values = continuation(rows)
+        self.assertEqual(len(values), 3)
+        self.assertEqual(values["G/delta"]["median_fresh"], 4030)
+        self.assertEqual(values["G/fresh"]["median_input"], 24349)
+        self.assertEqual(values["G/resend"]["correct"], 30)
+        with self.assertRaises(ValueError):
+            continuation(rows[:-1])
+        with self.assertRaises(ValueError):
+            continuation([dict(rows[0], fresh_input="1"), *rows[1:]])
 
     def test_holdout_prefers_solo_for_cost(self):
         path = Path(__file__).resolve().parents[1] / "benchmarks" / "holdout.jsonl"

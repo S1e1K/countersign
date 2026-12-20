@@ -66,6 +66,42 @@ def summarize(rows):
     return recap
 
 
+def continuation(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        if row["arm"] not in {"resend", "delta", "fresh"}:
+            raise ValueError("Unknown session strategy")
+        if int(row["input_tokens"]) != int(row["fresh_input"]) + int(row["cached_input_tokens"]):
+            raise ValueError("Invalid second-turn breakdown")
+        if int(row["total_tokens"]) != int(row["input_tokens"]) + int(row["output_tokens"]):
+            raise ValueError("Inconsistent turn total")
+        groups[row["id"]].append(row)
+    if not groups:
+        raise ValueError("Missing continuation records")
+    seconds = defaultdict(list)
+    for _, pair in groups.items():
+        if (
+            sorted(r["turn"] for r in pair) != ["first", "second"]
+            or pair[0]["arm"] != pair[1]["arm"]
+        ):
+            raise ValueError("Unpaired turns")
+        seconds[pair[0]["arm"]].extend(r for r in pair if r["turn"] == "second")
+    return {
+        "G/" + arm: {
+            "n": len(subset),
+            "median_input": median(int(r["input_tokens"]) for r in subset),
+            "median_cached": median(int(r["cached_input_tokens"]) for r in subset),
+            "median_fresh": median(int(r["fresh_input"]) for r in subset),
+            "median_seconds": median(float(r["seconds"]) for r in subset),
+            "correct": sum(int(r["correct"]) for r in subset),
+        }
+        for arm, subset in seconds.items()
+    }
+
+
 if __name__ == "__main__":
     with (HERE / "results.csv").open(encoding="utf8", newline="") as f:
-        print(json.dumps(summarize(csv.DictReader(f)), indent=2))
+        result = summarize(csv.DictReader(f))
+    with (HERE / "continuation.csv").open(encoding="utf8", newline="") as f:
+        result.update(continuation(csv.DictReader(f)))
+    print(json.dumps(result, indent=2))

@@ -1,6 +1,6 @@
 {
   "name": "countersign",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Delegate independent work, check the result and measure coordination cost.",
   "author": {
     "name": "XKX"

@@ -72,12 +72,26 @@ Eighteen maintenance decisions require the correct value, source filename and re
 
 Routing instead of replay removed 77.0% of the assignment bytes and 50.7% of recorded input across the three-reader runs. This combines removal of old versions and separation by owner. The one-reader current arm supplies a control with obsolete material already removed.
 
+## G · Continue a task or reopen it?
+
+In a separate follow-up, one reader answered ten checks on a mixed set of components. Two sources then changed, one memo was withdrawn, a different one was added and three sources stayed relevant. The second turn either resent the full current view, sent only a confirmed change in the same session, or started a clean session with the current view. The same questions and reader settings were used throughout. Each approach ran three times in rotating order. All nine first views were acknowledged correctly.
+
+| Second turn | Seconds | Input | Cached | New input | Correct |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Retain and resend | 6.4 | 34,254 | 23,504 | 10,750 | 30/30 |
+| Retain and send changes | 7.1 | 27,534 | 23,504 | 4,030 | 30/30 |
+| Fresh current view | 6.6 | 24,349 | 0 | 24,349 | 30/30 |
+
+Only the second turn is shown. The first turn used 23,507 input and 92 output tokens in every run. The second generated 94 tokens each time. I checked each increase in cumulative usage against the separate per-call record. The [two-turn measurements](continuation.csv) contain both turns. Run `python -B benchmarks/recap.py` to recalculate.
+
+Sending changes cut new input by 62.5% and total input by 19.6% versus resending everything to the same reader. Starting fresh used the least total input. These small latency differences do not support a speed claim. The helper verifies a retained view locally. It cannot guarantee a provider will retain context or serve a cache hit.
+
 ## Method and limits
 
 - Native Codex CLI on Windows, Python 3.12, model identifier `gpt-6.3-astra`, medium reasoning. No inherited worker history. The [reference dispatch skill](https://github.com/obra/superpowers/blob/522986dabe61efd8bee711a6ffe30df679cf6195/skills/dispatching-parallel-agents/SKILL.md) was used at the linked revision with three independent workers. Different headcounts are part of the workflows in A and B. C controls headcount. The published skill incorporates lessons from these variants. The full current text was not tested as a single intervention in every arm.
 - Three rotations per comparison, with no randomization of model sampling or cache state. The four-way F design cannot balance every position in three rotations. Hardware load and cache conditions may vary. There is no cross-provider comparison. Do not project these ratios onto another model or language.
 - A and B scored 40 hidden checks, six locked tests, three regression suites against the original defects, and write scope. C and E scored 80, 12, six and one respectively. A clean combined suite is also required. The secondary mutation measure was added after seeing ceiling effects on A. Defects are deliberately introduced into a separate reference and a returned test suite must detect them. Missing or incompatible probes are excluded and counted separately. Four Python hash seeds were used for B and C hidden checks. Original acceptance failures among completed coding runs amounted to none.
-- Three earlier launcher failures are outside the 57 completed trials. They used 98,773, 84,395 and 113,667 tokens in 22.5, 22.7 and 27.8 seconds respectively. They occurred before a usable Windows sandbox was selected. No completed workflow score is inferred from those attempts.
+- Three earlier launcher failures are outside the 57 original completed trials and nine two-turn follow-ups. They used 98,773, 84,395 and 113,667 tokens in 22.5, 22.7 and 27.8 seconds respectively. They occurred before a usable Windows sandbox was selected. No completed workflow score is inferred from those attempts.
 - Input includes cached tokens. Output includes reported reasoning tokens. Uncached plus output is a volume count. No hardware utilization, billing, internal model weights or fixed price per token was measured. Initial input sums the first reported input for each participant. Later input covers subsequent steps. Empty fields in the CSV are unavailable or inapplicable.
 - No private transcripts, provider IDs, generated customer material or third-party skill code are included. The published records support recalculation of the reported aggregates. They do not independently reproduce live generations.
 
