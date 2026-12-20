@@ -1,0 +1,26 @@
+Exhibition rentals / Stock reconciliation
+Depot: Bristol
+Target arc: 13
+Target grid: 9
+Source: bin count register / merged handheld extracts
+Scope: display stands and loose packing components
+
+bin    | rev | item         | units | damaged | status | count_ref
+BR-19  |   6 | arc_foot     |    18 |       0 | HOLD   | BR-C15400
+BR-28  |   2 | grid_frame   |     7 |       0 | OPEN   | BR-C15022
+BR-29  |   1 | clip         |    61 |       0 | OPEN   | BR-C14945
+BR-06  |   3 | arc_frame    |     8 |       1 | OPEN   | BR-C15104
+BR-08  |   9 | grid_frame   |     7 |       0 | OPEN   | BR-C15706
+BR-19  |   7 | arc_foot     |    18 |       1 | OPEN   | BR-C15497
+BR-29  |   2 | clip         |    58 |       2 | OPEN   | BR-C15042
+BR-02  |   2 | grid_foot    |    11 |       0 | OPEN   | BR-C15032
+BR-04  |   7 | clip         |    60 |       1 | HOLD   | BR-C15542
+BR-14  |   3 | arc_foot     |     9 |       0 | OPEN   | BR-C15114
+BR-18  |   2 | arc_foot     |    12 |       0 | HOLD   | BR-C15052
+BR-18  |   1 | arc_foot     |    13 |       1 | OPEN   | BR-C14955
+BR-11  |   3 | clip         |    40 |       7 | OPEN   | BR-C15144
+BR-06  |   2 | grid_frame   |     9 |       1 | OPEN   | BR-C15007
+BR-08  |  11 | grid_frame   |     4 |       1 | OPEN   | BR-C15900
+BR-34  |   9 | arc_frame    |     8 |       1 | OPEN   | BR-C15681
+BR-20  |   2 | grid_foot    |     8 |       2 | OPEN   | BR-C15037
+BR-04  |   5 | grid_foot    |    14 |       0 | OPEN   | BR-C15348

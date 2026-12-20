@@ -338,10 +338,12 @@ def run(d, s, spec, model="sonnet", effort="low", timeout=210, retry=False):
     try:
         raw, usage = worker.send(msg, model, effort, timeout, auth)
         record(d, s, spec, raw, usage)
-    except worker.Unavailable as err:
-        update(d, s, "takeover", str(err) + " Assigned to the coordinator.")
-        raise
     except (worker.WorkerError, OSError, ValueError, KeyboardInterrupt) as err:
+        if isinstance(err, worker.WorkerError) and err.counts:
+            s.setdefault("failed_usage", []).append({"attempt": n, "usage": err.counts})
+        if isinstance(err, worker.Unavailable):
+            update(d, s, "takeover", str(err) + " Assigned to the coordinator.")
+            raise
         update(
             d,
             s,
@@ -367,9 +369,7 @@ def revise(d, s, feedback, only=None):
             "Scoped rework requires unique names from a complete prior draft",
         )
         keep = {n: r for n, r in spec["outputs"].items() if n not in only}
-        need(
-            not checks(previous, {"outputs": keep}), "Include every failing file in the revision"
-        )
+        need(not checks(previous, {"outputs": keep}), "Include every failing file in the revision")
     s["only"] = only or []
     s["feedback"] = clean(feedback, 3000)
     update(d, s, "rework", s["feedback"])
@@ -481,6 +481,8 @@ def summary(d, s, verbose=True):
         result["review_id"] = review_id(s)
     if verbose:
         result.update({"directory": str(d), "last_event": s["events"][-1]["note"]})
+        if s.get("failed_usage"):
+            result["failed_usage"] = s["failed_usage"]
         if s["rounds"]:
             last = s["rounds"][-1]
             result["last_result"] = last
@@ -676,9 +678,7 @@ def main():
                 s["final_source"] = s["phase"]
                 update(d, s, "done", note)
             elif a.op == "recover":
-                need(
-                    s["phase"] == "running", "Only interrupted running attempts can be recovered"
-                )
+                need(s["phase"] == "running", "Only interrupted running attempts can be recovered")
                 update(d, s, "blocked", note)
             else:
                 need(s["phase"] not in FINAL, "Task already closed")

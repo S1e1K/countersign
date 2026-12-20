@@ -1,0 +1,40 @@
+{
+  "files": {
+    "checks.py": {
+      "bytes": 3582,
+      "sha256": "a1155be1cab79d288a8bbae315d87c386d13fb1502e948b22cca8c134a27cd45"
+    },
+    "judge.py": {
+      "bytes": 2536,
+      "sha256": "7325797244c1279919a640d11d8a5d43d5205707e8c0dd30d8579d53bb479523"
+    },
+    "project/booking.py": {
+      "bytes": 270,
+      "sha256": "1516d5479fb4c980cf410ec2ef4f65683b088aa45cb63bf9208640e44ee7568d"
+    },
+    "project/rates.py": {
+      "bytes": 156,
+      "sha256": "ea7ec764737a614d55c9f9b0d5a856702d8d4f33addc5987833295519e2a8532"
+    },
+    "project/rebates.py": {
+      "bytes": 98,
+      "sha256": "68e0dfbba185457547304e6860018a60a5b54261069e8aee9b3b99e31a19007c"
+    },
+    "project/test_public.py": {
+      "bytes": 673,
+      "sha256": "dc368c5083a72965d95507e8be3aae7277c6f95dcc43af5b73ee91af928d6105"
+    },
+    "README.md": {
+      "bytes": 1263,
+      "sha256": "cf476bc3c386d244f9cd57642bd237f7ac0a1c6b8ee7d8a8c1a2d33637d20584"
+    },
+    "request.txt": {
+      "bytes": 1223,
+      "sha256": "b359e77abe8c276c6747a7963ad4112923f7d863e6bd92223d48ff8a8fdeb8c4"
+    },
+    "selftest.py": {
+      "bytes": 4115,
+      "sha256": "ccd4bdb0739f0e67862df156b2b177746969d3db6bfe96fe19fc6eabc40b3b06"
+    }
+  }
+}

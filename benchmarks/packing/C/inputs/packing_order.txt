@@ -1,0 +1,17 @@
+Exhibition rentals / Returns and dispatch
+Order: EX-482
+Priority: grid > arc
+Clip reserve: 8
+
+Count reconciliation
+The depot feeds combine snapshots from several handhelds. Read the highest numeric revision of each bin, irrespective of row position. It replaces the entire previous record, even if the item or status changed. Use count references only to identify individual checks. There are no revision ties for a bin.
+
+A HOLD locks the whole bin. For an OPEN bin subtract damaged from units. Sum the result across open bins for each item. No other stock may be used.
+
+Assembly
+One arc stand takes 1 arc_frame, 2 arc_foot and 4 clip.
+One grid stand takes 1 grid_frame, 2 grid_foot and 6 clip.
+Frames and feet cannot be substituted across styles. Both styles draw from the same clip stock within the depot.
+
+Packing sequence
+Set aside the clip reserve once per depot before assembly. The first style in Priority takes as many complete stands as it can up to its local target. Then do the same for the second style with what remains. Do not reallocate parts from the first style even if that would increase the combined number packed. Leave all unmatched parts in stores. The reserve is still usable inventory and must stay at its depot. Targets are in stands, and all items are counted as individual pieces.

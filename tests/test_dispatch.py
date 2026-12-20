@@ -161,6 +161,15 @@ class Workflow(unittest.TestCase):
         self.assertRaises(ValueError, self.call, retry=True)
         self.assertEqual(self.cli.call_count, 1)
 
+    def test_failed_attempt_keeps_available_usage_outside_the_draft(self):
+        counts = {"input_tokens": 45, "output_tokens": 3}
+        self.cli.side_effect = w.Unavailable("quota", counts=counts)
+        self.assertRaises(w.Unavailable, self.call)
+        state = q.load(self.d)[0]
+        self.assertEqual(state["failed_usage"], [{"attempt": 1, "usage": counts}])
+        self.assertEqual(state["rounds"], [])
+        self.assertEqual(state["phase"], "takeover")
+
     def test_wrong_account(self):
         self.auth.side_effect = w.Unavailable("workspace changed")
         self.assertRaises(w.Unavailable, self.call)

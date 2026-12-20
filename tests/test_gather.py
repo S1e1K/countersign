@@ -55,6 +55,19 @@ class Gather(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check()
 
+    def test_reverse_delivery_order_does_not_change_ownership(self):
+        # The dependent output is registered first. Validate by name and assignment.
+        self.inbox = self.root / "reverse"
+        self.inbox.mkdir()
+        self.data["jobs"] = dict(reversed(list(self.data["jobs"].items())))
+        self.board.write_bytes(encode(self.data))
+        self.send("owner", {"work.py": "value = 7\n"})
+        self.send("lead", {"report.md": "已核对\n"})
+        result = self.check()
+        self.assertTrue(result["staged"])
+        self.assertEqual(set(result["receipts"]), {"owner", "lead"})
+        self.assertEqual((self.out / "work.py").read_bytes(), b"value = 7\n")
+
     def test_touched_source_only_invalidates_affected_assignment(self):
         self.text.write_text("New rule", encoding="utf8")
         report = self.check()
@@ -102,7 +115,9 @@ class Gather(unittest.TestCase):
         self.assertEqual(digest(state), before)
 
     def test_command_checks_without_staging(self):
-        script = Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts" / "gather.py"
+        script = (
+            Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts" / "gather.py"
+        )
         result = subprocess.check_output(
             [
                 sys.executable,

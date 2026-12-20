@@ -1,0 +1,29 @@
+{
+  "project": "site-edits",
+  "goal": "Repair the assigned Python 3.12 modules for offline static site review and supply regression tests for each.",
+  "rules": [
+    "Each module's docstring is the binding contract. Preserve the API. Locked tests show failures and are incomplete. Inputs respect the documented schema.",
+    "Each new unittest file needs at least two meaningful new test methods. They must pass on the repair and detect the original defects. The lead will verify the assembled files locally.",
+    "Python standard library only. No fixed fixture answers, import side effects, tools, external services or dependencies. Keep files self-contained. Return the full content of each assigned file and nothing else."
+  ],
+  "jobs": [
+    {
+      "id": "routes",
+      "goal": "Repair target and write its new tests.",
+      "sources": ["routes.py", "test_routes.py"],
+      "outputs": ["routes.py", "test_more_routes.py"]
+    },
+    {
+      "id": "changes",
+      "goal": "Repair delta and write its new tests.",
+      "sources": ["changes.py", "test_changes.py"],
+      "outputs": ["changes.py", "test_more_changes.py"]
+    },
+    {
+      "id": "retest",
+      "goal": "Repair pages and write its new tests.",
+      "sources": ["retest.py", "test_retest.py"],
+      "outputs": ["retest.py", "test_more_retest.py"]
+    }
+  ]
+}

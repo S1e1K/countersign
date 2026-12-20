@@ -1,49 +1,60 @@
 # Countersign
 
-[English](README.md) · [逐轮实测](benchmarks/field.md) · [使用规则](skills/countersign/SKILL.md)
+[English](README.md) · [中途改单](benchmarks/packing/README.md) · [并行修复](benchmarks/repairs/README.md) · [技能入口](skills/countersign/SKILL.md)
 
-一件事交给两个人做，末了我还得在中间传半天话。早知如此，倒不如我自己来。
+若是请了两个人帮忙，自己却在中间传了一晚上的话，还不如我一个人做。
 
-所以我给 Countersign 定了个规矩。谁接下这件事，谁就负责到底。能自己做完的，自己做。确实值得分工，负责人也领一份活，最后把各处接起来，亲自验一遍。
+我更在意另一件事。活干到一半，我改了主意。这句话该告诉谁？已经做好的那些，还有多少能留下？
 
-## 装在当前项目
+## 安装
 
 ```sh
 npx --yes skills@1.11.0 add S1e1K/countersign -p -a codex --copy -y
 ```
 
-重新打开项目会话，直接把任务和验收要求交给 Countersign，说明是否允许分工。派给谁、给他看什么、哪几处该返工，都由负责人处理。平时直接对话即可。需要用到本地脚本时，准备 Python 3.10 或更高版本就够了。
+在项目里新开一个会话，用 `$countersign` 说清要做什么、怎样算交付、是否允许分工。赶时间、想省 Token，或要求[两样都省](skills/countersign/references/routing.md#require-both-gains)，直接说就行。负责人分工、收件、验收、退修。你只和他对接。
 
-用 `npx --yes skills@1.11.0 update countersign -p -y` 更新。
-
-## 接着上回做
-
-前面的事，负责人得记得。后来接手的人未必需要从头听一遍。
-
-哪句话还作数，哪句话已经收回，手里这一页要改到什么程度，依据在哪儿。把这些交代清楚，就可以动笔了。再碰上改动，先核对手里的版本。对得上，只说改了哪几处。对不上，补齐他眼下要用的那一份。
-
-- [分发材料与收稿](skills/countersign/references/context.md)只带上各自需要的原文。一处返工，其余有效的稿件照旧保留。
-- [异地协作与验收](skills/countersign/references/protocol.md)核对交回来的版本，再检查最后装到一起的文件。
-- [核算投入与贡献](skills/countersign/references/accounting.md)逐人记录用量，撤回各自改动，看看有哪些验收项会重新失败。
-
-工具不会自己翻阅聊天记录或启动其他模型。能否分工取决于使用环境。向外部服务直接投递，需要另行授权并明确执行发送操作。
-
-## 什么时候值得分工
-
-把六个模块交给三个人，程序统一收稿和检查，用时约是同样做法下单人的一半，Token 仍要花两倍多。换成查阅新旧源码，让三个人分别看自己要用的现行内容，输入量比每人从头读一遍少了约一半。
-
-我把[单人的成绩](benchmarks/field.md)也留着。多叫来一个人，到底帮了多少忙，总该有个参照。
-
-## 两件工具放在一处
-
-也可以在 Codex 里订阅 XKX 目录，按需安装。另一件工具 [Colophon](https://github.com/S1e1K/colophon) 用来检查网站交付包。
+使用 Claude Code 时，把安装命令里的 `codex` 换成 `claude-code`。手动安装请保留完整的 `skills/countersign` 目录。对话里可以直接用，本地工具需要 Python 3.10 或更高版本，只用标准库。按上面的方式安装到 Codex 项目后，可以在本机验一次。
 
 ```sh
-codex plugin marketplace add S1e1K/countersign
-codex plugin add countersign@xkx
-codex plugin add colophon@xkx
+python -B .agents/skills/countersign/scripts/cs.py doctor
 ```
 
-用 `codex plugin marketplace upgrade xkx` 刷新目录。每件工具选一种安装方式即可。刷新目录后，另行核对已安装的版本。
+自检会中途改一次要求，挡住旧稿，收下另一份仍然有效的结果，再把验收件从磁盘读回来。全程不调用模型。
+
+## 改了主意以后
+
+- **一个人负责到底。** 负责人也干活。每份文件只有一个人写。能各自完成、又值得并行的部分，才交给别人。
+- **只通知受影响的人。** 交给接手者的是当前有效的要求和他用得上的材料。旧依据撤回，依赖它的结论跟着重新检查。其他人照常交稿。迟到的旧稿不能顶掉新稿。
+- **见面时再对一遍。** 两份记录各自记着同一件事，就让两边交稿时各报一次。程序核对两边的数。对得上，还要防着两个人一开始就看错了同一处。余下的疑点再请别人看。
+- **小事一个人做。** 上次验过的部分可以留下。常做的任务，可以根据本地成对的验收记录选人数。程序不会为了积累数据额外调用模型。
+
+## 多叫一个人，值不值
+
+我在大家动笔以后，[改了一个数字](benchmarks/confirmation/README.md)。十八个问题，每一题都要答对，还得指出在哪个文件、哪个函数里。两个人分开写，好处是只用撤回一份。和整单重做相比，耗时中位数少了 **13.0%**，Token 中位数少了 **11.2%**。三轮都是两样一起省。
+
+可要是一个人也知道这个数马上就定了呢？
+
+我把同样精简过的材料分给两组。一个人等了一秒再动笔，算上这一秒，**9.25 秒，23,085 Token**。两个人先做能定的部分，等数字一到就开第二份，**7.73 秒，32,943 Token**。
+
+这一秒，我愿意等。
+
+常做的事，可以让程序照记录选。先定好最多几人，记作 N，负责人也算在内。用 `work --workers N --prefer both`，至少要有三组成对的验收记录，至少三分之二要在同一轮里把耗时和总 Token 都省下超过 5%。总量、中位数和交付质量也得过关。证据不足，就一个人做。
+
+| 我还试了什么 | 结果 |
+| --- | --- |
+| [一张装箱单，改了两次](benchmarks/packing/README.md) | 三个人，一个人，再三个人。三阶段从 34.38 秒缩到 24.34 秒，用了 2.13 倍的 Token。 |
+| [先做完的人接着收尾](benchmarks/closing/README.md) | 两道工序重叠了 7.84 秒。提前知道谁活少，顺手交给他，时间和 Token 还能再省。 |
+| [两边都得分工的修复题](benchmarks/repairs/README.md) | Countersign 找了一名助手，Superpowers 的并行分工技能找了三名。前者的 Token 中位数少了 45%。最快的还是独立做的人。 |
+| [给写手精简开工说明](benchmarks/release/README.md#reduce-startup-context-for-both-sides) | 两人 40.40 秒，单人 58.72 秒。两人光输入就比单人全部用量多。 |
+| [换一道更大的修复题](benchmarks/release/README.md) | 在代码库里直接做，分工比单人快，Token 却是 3.72 倍。多出来的用量里，87% 来自各人第一步之后的输入。 |
+
+每种条件只跑了三轮。[题目、判卷器和逐次记录](benchmarks/README.md)都在，交稿失败和计时中断也留着。
+
+## 给负责交付的人
+
+[从文件开始](skills/countersign/references/run.md) · [中途改要求](skills/countersign/references/decisions.md) · [排期与预算](skills/countersign/references/routing.md) · [交叉检查](skills/countersign/references/review.md) · [核算贡献](skills/countersign/references/accounting.md)
+
+本地入口可以离线预览一份文字需求和一个专用文件夹。直接派单要明确指定客户端，确认有权分享选中的材料，并且已经登录受支持的订阅客户端。先看[权限与限制](skills/countersign/references/clients.md)。本机记录含明文，同一系统账户下的进程仍可能读到。生成的文件要独立验收后才能交付。
 
 © [XKX](https://kexiangxiong.com)

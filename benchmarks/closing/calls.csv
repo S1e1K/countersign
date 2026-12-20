@@ -1,0 +1,28 @@
+trial,arm,actor,role,files,effort,start_ms,received_ms,elapsed_ms,packet_bytes,response_bytes,tokens,input,cached,output,reasoning,share_pct
+F11,solo,lead,primary,tickets tech staff manifest,high,0,45594,45594,15772,2706,15573,13480,0,2093,1063,100.0
+F12,barrier,lead,primary,tickets tech,high,0,25109,25109,11428,861,13505,12404,0,1101,690,36.59
+F12,barrier,partner,primary,staff,high,0,14843,14843,7815,376,12215,11635,0,580,434,33.09
+F12,barrier,partner,finish,manifest,high,25125,34781,9656,4773,407,11194,10849,0,345,178,30.32
+F13,first,lead,primary,tickets tech,high,0,26125,26125,11428,861,13548,12405,0,1143,733,36.51
+F13,first,partner,primary,staff,high,0,17735,17735,7815,376,12359,11630,0,729,584,33.31
+F13,first,partner,finish,manifest,high,17750,28375,10625,4773,407,11200,10851,0,349,182,30.18
+F14,fixed,lead,primary,tickets tech,high,0,23640,23640,11428,861,13436,12404,0,1032,623,51.77
+F14,fixed,partner,primary,staff manifest,high,0,17734,17734,8485,736,12517,11786,0,731,444,48.23
+F21,first,lead,primary,tickets tech,high,0,24422,24422,11428,861,13464,12403,0,1061,649,36.42
+F21,first,partner,primary,staff,high,0,16641,16641,7815,376,12329,11632,7424,697,550,33.35
+F21,first,partner,finish,manifest,high,16656,26203,9547,4773,407,11171,10852,0,319,149,30.22
+F22,solo,lead,primary,tickets tech staff manifest,high,0,37125,37125,15772,1550,15175,13476,0,1699,1028,100.0
+F23,fixed,lead,primary,tickets tech,high,0,24937,24937,11428,861,13478,12403,0,1075,665,51.92
+F23,fixed,partner,primary,staff manifest,high,0,17781,17781,8485,736,12483,11784,7424,699,410,48.08
+F24,barrier,lead,primary,tickets tech,high,0,23797,23797,11428,861,13443,12405,0,1038,628,36.32
+F24,barrier,partner,primary,staff,high,0,18328,18328,7815,376,12376,11632,7424,744,597,33.44
+F24,barrier,partner,finish,manifest,high,23813,33438,9625,4773,407,11189,10850,0,339,173,30.23
+F31,fixed,lead,primary,tickets tech,high,0,24891,24891,11428,861,13503,12405,0,1098,688,51.83
+F31,fixed,partner,primary,staff manifest,high,0,18922,18922,8485,736,12547,11780,0,767,482,48.17
+F32,first,lead,primary,tickets tech,high,0,25532,25532,11428,861,13522,12404,0,1118,709,36.54
+F32,first,partner,primary,staff,high,0,17672,17672,7815,376,12316,11636,0,680,533,33.28
+F32,first,partner,finish,manifest,high,17688,26704,9016,4773,407,11164,10846,0,318,154,30.17
+F33,barrier,lead,primary,tickets tech,high,0,26109,26109,11428,861,13559,12410,0,1149,736,36.72
+F33,barrier,partner,primary,staff,high,0,14422,14422,7815,376,12202,11637,0,565,417,33.05
+F33,barrier,partner,finish,manifest,high,26125,35984,9859,4773,407,11163,10854,0,309,141,30.23
+F34,solo,lead,primary,tickets tech staff manifest,high,0,39171,39171,15772,1550,15249,13477,7424,1772,1100,100.0

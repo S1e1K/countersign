@@ -1,0 +1,59 @@
+LANTERN | Instructor desk | Two-stop roster and relief plan
+At each venue assign one host H and one different steward S. They work
+both sessions at that venue. A single duty begins 30 minutes before the
+first public session and ends 30 minutes after the second session ends.
+Duty limits apply to these actual duties. They do not include any travel
+days or the equipment crew's earlier call.
+
+The directory lists allowed roles, whether the instructor holds a
+language certificate (Y), earliest duty start, latest duty end, the
+flat east and west duty fees, and any date off. Times apply on all days
+except a day off. A dash in the off column means no date is blocked.
+A person must be available for their entire duty. Equality at either
+boundary is allowed. HS authorizes either role. Fees cover one duty,
+regardless of the role filled.
+
+ ID  roles  cert  from   until   east  west  off
+ A     H      Y   08:30  14:00    11     9    -
+ B     S      -   09:00  15:00     6     7    -
+ C     HS     Y   08:00  14:30    12    10    -
+ D     S      Y   08:30  14:30     9     8    6
+ E     H      -   08:30  15:00    10    12   10
+ F     HS     -   08:30  14:00     8    10    9
+ G     S      -   08:00  14:30     4     5   10
+ H     H      Y   09:00  14:30     8    11    -
+
+Last signed changes from the scheduling desk
+  H has taken day 5 off. All subsequent days remain as listed.
+  The old permission to pair A with G has been withdrawn.
+  A draft offer to keep F until 15:00 was declined. Keep the directory.
+The full list of forbidden same-venue pairs is now A with G and C with D.
+The restriction applies in either role order. At least one person on
+each venue team must hold a language certificate.
+
+Continuity contract
+Exactly one person must work at both venues. That returning person may
+be A, C, D, F or H. B, E and G may each work at most one venue. A returning
+person may switch roles if qualified. The other two instructors must be
+different from each other and from the returning instructor.
+Form a four-letter code with no separator in this exact order
+east host, east steward, west host, west steward.
+Sum all four duty fees. Deduct 4 once for a return in the same role,
+or 1 once if the returning person switches roles. Select the lowest net
+cost, resolving ties by alphabetically earliest four-letter code.
+No local team may be fixed before optimizing the whole tour.
+
+For the relief plan, assume the PRIMARY returning person has called out
+for the entire tour and cannot work even once. Recalculate from scratch
+with everyone else available as before. Replacing unrelated personnel
+is allowed. Use exactly the same constraints, rebate and tie rule.
+
+Write exactly these top-level keys in staff.json
+  tour      as defined by the reservations desk
+  duties    [[east start,east end],[west start,west end]] as HH:MM strings
+  options   [east count,west count] of legal ordered host-steward pairs
+            before continuity or relief constraints, for the original pool
+  primary   object with keys code, returning and cost
+  relief    object with keys code, returning and cost
+In those objects code is the four-letter roster string, returning is a
+single-letter ID and cost is the net integer after the one deduction.

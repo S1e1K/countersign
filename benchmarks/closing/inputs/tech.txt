@@ -1,0 +1,60 @@
+LANTERN | Technical call sheet | Setup dispatch
+Use two independent equipment crews at each booked stop. Crew A handles
+power. Crew B handles the floor. A job marked AB needs both for its entire
+duration. This team is separate from the instructors. All named jobs are
+mandatory at each stop and each job must run uninterrupted exactly once.
+
+At each venue the loading door opens exactly 130 minutes before the
+published first opening. Call this tick zero. One tick is ten minutes.
+All start ticks are nonnegative integers. A job starting at tick t with
+duration d occupies ticks t through t+d-1 and finishes at tick t+d.
+At the finish tick its crews and its dependent jobs are immediately
+available. Work may continue after the scheduled public opening.
+
+Job cards in dispatch priority order, highest first
+ ID  crews  ticks  must finish first  work
+ W    AB      1           LP          joint isolation check
+ S    B       3           L           lay floor sections
+ T    A       2           P           aim lights
+ M    B       1           S           fix edge markers
+ X    A       2           TW          test projection
+ R    A       1           P           tag control rack
+ Y    B       2           W           assemble seating
+ Q    AB      1           MXYR        final walk
+ L    B       2           -           unload cases
+ P    A       2           -           wire distribution
+Letters in the dependency column are separate mandatory job IDs.
+At every western venue reduce S by one tick for the shorter floor.
+Apply the venue adjustments below after that rule. A dash means none.
+
+site    crew unavailable   blocked interval   duration change
+ A              B              [3,4)          -
+ B              A              [2,3)          -
+ C              B              [4,5)          -
+ D              AB             [5,6)          S adds 1
+ K              AB             [3,4)          -
+ L              B              [4,5)          -
+ M              A              [2,4)          P adds 1
+ N              B              [2,4)          X adds 1
+The blocked interval [a,b) covers ticks a through b-1 only. An AB row
+blocks both crews, including for single-crew jobs. A job cannot overlap
+a blocked interval for any of its crews. Finishing exactly at a or
+starting exactly at b is allowed.
+
+Starting at zero, scan the priority list once at EACH tick, top down.
+Start every unstarted job whose prerequisites have finished, whose crews
+are free and whose whole run avoids their blocks. Mark the crews occupied
+immediately. If a job cannot start, skip it and keep scanning. Reserve
+nothing for future jobs. Never idle a crew to favor a later joint job.
+At the next tick begin at the top again. Stop when Q finishes.
+
+Write exactly these top-level keys in tech.json
+  tour    as defined by the reservations desk
+  east    eastern venue dispatch object
+  west    western venue dispatch object
+Each dispatch object has precisely three fields
+  jobs    array of [job ID, start tick, finish tick] triples in actual
+          start order. Break simultaneous starts by dispatch priority
+  ready   local clock time when Q finishes, as a HH:MM string
+  slack   signed integer minutes from ready to first published opening.
+          Positive is early and negative is late. Do not move the opening.

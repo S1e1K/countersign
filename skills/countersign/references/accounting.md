@@ -22,6 +22,12 @@ Allowed message categories are `assignment`, `return`, `question`, `revision`, `
 
 Review regressions and missing evidence first. Then compare elapsed time, total tokens, uncached input and output, user requests and unnecessary exchanges. `uncached_plus_output` is a volume measure. It does not estimate cost. Never rank contributors by output length or treat credited checks as internal decision weights.
 
+## When did the extra hands arrive?
+
+For a measured team with complete helper spans, `handoff_clock` partitions elapsed time into time before the first helper starts, the union of intervals with a helper present, gaps in that union and time after the last helper finishes. It also reports the spread between first starts. Parallel intervals are counted only once. A missing helper clock or a solo run has no handoff breakdown. A lead can be working during any of these intervals.
+
+To compare with a measured solo run of equal scope and quality, add `--target-seconds SECONDS` to `account.py`. A negative margin is the time to recover. `window_budget_seconds` subtracts all intervals without a helper from the target. A negative budget means that even cutting the entire helper window would miss that target if the other intervals stayed fixed. Look at late dispatch and repeated checks at the end. A positive budget is a constraint, not a forecast. Moving work can change the other intervals too.
+
 ## Decide whether the next comparable job should be split
 
 Run `python -B scripts/score.py history.jsonl` from the skill directory. For a two-way comparison add `--pair`. Each UTF-8 JSON line has exactly `case`, `arm`, `passed`, `seconds`, `tokens`, `interruptions`, `revisions` and `handoff_bytes`. Match the same case ID across `solo`, `countersign` and, unless omitted for the entire file in pair mode, `reference`. Mark the outcome as a boolean. Supply positive total seconds and integer tokens. Count user requests, correction rounds and exchanged UTF-8 bytes as nonnegative integers. Missing byte counts can be `null`.

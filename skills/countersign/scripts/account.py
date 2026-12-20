@@ -91,10 +91,38 @@ def overlap(actors, duration):
     return seconds, peak, round(elapsed, 4)
 
 
-def audit(data):
+def handoff_clock(actors, lead, duration, target=None):
+    """Partition time on the wall. Do not sum concurrent spans or label them idle."""
+    helpers = [row["spans"] for name, row in actors.items() if name != lead]
+    if not helpers or any(spans is None for spans in helpers):
+        return None
+    windows = sorted(pair for spans in helpers for pair in spans)
+    first = end = windows[0][0]
+    covered = 0
+    for start, stop in windows:
+        covered += max(0, stop - max(start, end))
+        end = max(end, stop)
+    item = {
+        "before_first_seconds": round(first, 4),
+        "start_spread_seconds": round(max(spans[0][0] for spans in helpers) - first, 4),
+        "with_helpers_seconds": round(covered, 4),
+        "between_seconds": round(max(0, end - first - covered), 4),
+        "after_last_seconds": round(duration - end, 4),
+    }
+    if target is not None:
+        # If all non-helper intervals are held fixed, this is what remains for parallel work.
+        item.update(
+            target_seconds=target,
+            margin_seconds=round(target - duration, 4),
+            window_budget_seconds=round(target - (duration - covered), 4),
+        )
+    return item
+
+
+def audit(data, target=None):
+    need(target is None or (number(target) and target > 0), "Invalid time target")
     need(
-        isinstance(data, dict)
-        and set(data) == {"lead", "seconds", "actors", "messages", "checks"},
+        isinstance(data, dict) and set(data) == {"lead", "seconds", "actors", "messages", "checks"},
         "Expected lead, seconds, actors, messages and checks",
     )
     actors = data["actors"]
@@ -169,6 +197,7 @@ def audit(data):
         "actors": detail,
         "peak_participants": peak,
         "overlap_seconds": concurrent,
+        "handoff_clock": handoff_clock(actors, lead, duration, target),
         "messages": msgs,
         "checks": {
             "passed": passed,
@@ -184,11 +213,19 @@ def audit(data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path)
+    parser.add_argument(
+        "--target-seconds",
+        type=float,
+        help="Optional matched baseline or deadline for the helper time window",
+    )
     args = parser.parse_args()
     try:
         print(
             json.dumps(
-                audit(read(args.record, 2_000_000)), indent=2, sort_keys=True, allow_nan=False
+                audit(read(args.record, 2_000_000), args.target_seconds),
+                indent=2,
+                sort_keys=True,
+                allow_nan=False,
             )
         )
     except (OSError, TypeError, ValueError, OverflowError, RecursionError) as exc:

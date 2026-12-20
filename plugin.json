@@ -1,7 +1,7 @@
 {
   "name": "countersign",
-  "version": "1.0.1",
-  "description": "Delegate independent work, check the result and measure coordination cost.",
+  "version": "1.1.0",
+  "description": "Keep one lead, route independent work and reopen only the parts a correction changes.",
   "author": {
     "name": "XKX"
   },

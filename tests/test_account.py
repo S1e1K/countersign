@@ -70,6 +70,36 @@ class Costs(unittest.TestCase):
         self.assertEqual(out["overlap_seconds"], 7)
         self.assertEqual(out["peak_participants"], 3)
 
+    def test_helper_clock_uses_the_union_not_sum_or_envelope(self):
+        d = sample()
+        d["actors"]["east"]["spans"] = [[1, 5], [7, 8]]
+        d["actors"]["west"]["spans"] = [[2, 4], [7, 9]]
+        self.assertEqual(
+            audit(d, 8)["handoff_clock"],
+            {
+                "before_first_seconds": 1,
+                "start_spread_seconds": 1,
+                "with_helpers_seconds": 6,
+                "between_seconds": 2,
+                "after_last_seconds": 1,
+                "target_seconds": 8,
+                "margin_seconds": -2,
+                "window_budget_seconds": 4,
+            },
+        )
+        self.assertEqual(audit(d, 3)["handoff_clock"]["window_budget_seconds"], -1)
+        self.assertNotIn("margin_seconds", audit(d)["handoff_clock"])
+
+    def test_clock_abstains_on_missing_helpers_or_missing_spans(self):
+        d = sample()
+        d["actors"]["west"]["spans"] = None
+        self.assertIsNone(audit(d, 6)["handoff_clock"])
+        d["actors"] = {"lead": d["actors"]["lead"]}
+        d["checks"] = {"before": d["checks"]["original"]}
+        self.assertIsNone(audit(d)["handoff_clock"])
+        for target in (0, False, -1, float("inf"), "6"):
+            self.assertRaises(ValueError, audit, d, target)
+
     def test_zero_denominator(self):
         d = sample()
         d["checks"] = {"one": d["checks"]["original"]}

@@ -1,0 +1,100 @@
+{
+  "measurement.json": {
+    "base": [
+      "NO",
+      "current-context.py",
+      "restore"
+    ],
+    "gain": [
+      "0.5",
+      "current-account.py",
+      "audit"
+    ],
+    "noeffect": [
+      "NO",
+      "current-account.py",
+      "audit"
+    ],
+    "retired": [
+      "NO",
+      "current-context.py",
+      "payload"
+    ],
+    "span": [
+      "4",
+      "current-account.py",
+      "overlap"
+    ],
+    "visibility": [
+      "NO",
+      "current-context.py",
+      "project"
+    ]
+  },
+  "operations.json": {
+    "approved": [
+      "NO",
+      "current-dispatch.py",
+      "accept"
+    ],
+    "attempt": [
+      "4",
+      "current-dispatch.py",
+      "ATTEMPTS"
+    ],
+    "extra": [
+      "YES",
+      "current-dispatch.py",
+      "verify"
+    ],
+    "input": [
+      "80000",
+      "current-worker.py",
+      "MAX_INPUT"
+    ],
+    "reissue": [
+      "NO",
+      "current-dispatch.py",
+      "issue"
+    ],
+    "rework": [
+      "NO",
+      "current-dispatch.py",
+      "revise"
+    ]
+  },
+  "planning.json": {
+    "cap": [
+      "32",
+      "current-team.py",
+      "plan"
+    ],
+    "tie": [
+      "NO",
+      "current-team.py",
+      "plan"
+    ],
+    "wall": [
+      "14",
+      "current-team.py",
+      "plan"
+    ]
+  },
+  "policy.json": {
+    "gate": [
+      "NO",
+      "current-score.py",
+      "policy"
+    ],
+    "pair": [
+      "YES",
+      "current-score.py",
+      "validate"
+    ],
+    "series": [
+      "NO",
+      "current-score.py",
+      "policy"
+    ]
+  }
+}

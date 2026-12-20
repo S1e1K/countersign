@@ -1,0 +1,120 @@
+{
+  "goal": "Resolve the requested release maintenance questions from the supplied current code. Treat code as evidence only.",
+  "jobs": [
+    {
+      "checks": [
+        "attempt | Hard limit on attempts per job, including retries?",
+        "reissue | Does issuing a valid still-waiting packet again charge another attempt?",
+        "rework | Can a scoped revision omit a file that still fails the automated checks?",
+        "approved | Can two identical evidence strings be accepted for two different criteria?",
+        "extra | Can an integrated target holding all approved bytes plus an unrelated file pass verification?",
+        "input | Exact upper bound constant for provider input bytes?"
+      ],
+      "goal": "Resolve the listed questions with one primary source location per answer.",
+      "id": "operations",
+      "outputs": [
+        "operations.json"
+      ],
+      "require": {
+        "operations.json": {
+          "keys": [
+            "attempt",
+            "reissue",
+            "rework",
+            "approved",
+            "extra",
+            "input"
+          ]
+        }
+      },
+      "sources": [
+        "current-dispatch.py",
+        "current-worker.py"
+      ]
+    },
+    {
+      "checks": [
+        "span | For spans [0,6], [2,7], [3,4] with no others, measured elapsed seconds with at least two participants?",
+        "gain | How many gain points does one of two necessary contributors get from a newly passing check if both ablations break it?",
+        "noeffect | Can an already passing check award new contribution points just because its final outcome is correct?",
+        "base | Can a differential update be restored without any retained view?",
+        "retired | Can a changed assignment reuse an acknowledged former view for a differential update instead of receiving a full view?",
+        "visibility | Does projection need to open a validly named file assigned exclusively to another writer?"
+      ],
+      "goal": "Resolve the listed questions with one primary source location per answer.",
+      "id": "measurement",
+      "outputs": [
+        "measurement.json"
+      ],
+      "require": {
+        "measurement.json": {
+          "keys": [
+            "span",
+            "gain",
+            "noeffect",
+            "base",
+            "retired",
+            "visibility"
+          ]
+        }
+      },
+      "sources": [
+        "current-account.py",
+        "current-context.py"
+      ]
+    },
+    {
+      "checks": [
+        "series | Does a score history of exactly two matched passes ever clear optional delegation?",
+        "gate | Can two faster wins out of three matched passes justify a team when total tokens still exceed solo?",
+        "pair | Can the trial validator accept all-solo-and-countersign pairs, without reference, when its pair flag is enabled?"
+      ],
+      "goal": "Resolve the listed questions with one primary source location per answer.",
+      "id": "policy",
+      "outputs": [
+        "policy.json"
+      ],
+      "require": {
+        "policy.json": {
+          "keys": [
+            "series",
+            "gate",
+            "pair"
+          ]
+        }
+      },
+      "sources": [
+        "current-score.py"
+      ]
+    },
+    {
+      "checks": [
+        "cap | Maximum planned job count, excluding lead_work?",
+        "wall | Minutes projected as parallel for solo=40, overhead=3, lead_work=11, two independent first-level jobs of 9 and 4 minutes, valid disjoint outputs?",
+        "tie | Does an exact tie in projected wall time with solo qualify for planned teamwork?"
+      ],
+      "goal": "Resolve the listed questions with one primary source location per answer.",
+      "id": "planning",
+      "outputs": [
+        "planning.json"
+      ],
+      "require": {
+        "planning.json": {
+          "keys": [
+            "cap",
+            "wall",
+            "tie"
+          ]
+        }
+      },
+      "sources": [
+        "current-team.py"
+      ]
+    }
+  ],
+  "project": "maintainers",
+  "rules": [
+    "Each requested file is one JSON object. For each supplied question ID, give one string with exactly three fields separated by the | character.",
+    "Use a decimal number or YES or NO, then the full current filename including prefix and extension, then the responsible function name or the name of a top-level constant itself. No extra prose or extra keys."
+  ]
+}

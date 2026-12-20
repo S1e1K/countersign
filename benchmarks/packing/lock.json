@@ -1,0 +1,33 @@
+{
+  "frozen_utc": "2026-12-20T16:18:40+00:00",
+  "algorithm": "SHA-256",
+  "scope": "File digests cover raw bytes. The aggregate covers the files object serialized as ASCII JSON with sorted keys and no whitespace.",
+  "sha256": "43050be3079aa1dc07ed93ba0a61d325f5798afe05c39bd933c77292865543b7",
+  "shared_pointers": [
+    "/order",
+    "/priority",
+    "/clip_reserve"
+  ],
+  "checks_per_stage": 26,
+  "selftest": {
+    "positive": 3,
+    "negative": 25
+  },
+  "files": {
+    "A/inputs/bristol.txt": "5aefbecb8a1b1ca0b97c614a50679f401aabbc7b19b8ae1033aa7cc055738dc2",
+    "A/inputs/leeds.txt": "2604647992b961218f0902b4c7496e55fbdd97995d40b273154c84d9c2b892ac",
+    "A/inputs/packing_order.txt": "b865456ff34a4264a8e9bbe6e768320990089c01f713bf2e386f1a69e94cdeef",
+    "A/inputs/york.txt": "41850478da300d68c942142a62ea4d13f948779c409c5ea8f81e93bfa700446d",
+    "B/inputs/bristol.txt": "5aefbecb8a1b1ca0b97c614a50679f401aabbc7b19b8ae1033aa7cc055738dc2",
+    "B/inputs/leeds.txt": "f89397ae11169479724385d2615d96ee7e775613004faf166a5f546ee3b64a5b",
+    "B/inputs/packing_order.txt": "b865456ff34a4264a8e9bbe6e768320990089c01f713bf2e386f1a69e94cdeef",
+    "B/inputs/york.txt": "41850478da300d68c942142a62ea4d13f948779c409c5ea8f81e93bfa700446d",
+    "C/inputs/bristol.txt": "5aefbecb8a1b1ca0b97c614a50679f401aabbc7b19b8ae1033aa7cc055738dc2",
+    "C/inputs/leeds.txt": "f89397ae11169479724385d2615d96ee7e775613004faf166a5f546ee3b64a5b",
+    "C/inputs/packing_order.txt": "1839af5dd304ac218ed80d9e22a099f17b0fa5e0abe6260a702efd4f60b65fa3",
+    "C/inputs/york.txt": "41850478da300d68c942142a62ea4d13f948779c409c5ea8f81e93bfa700446d",
+    "judge.py": "727d72a5e1444d2938f3e9c1b7a55f7e8b3226b191c778ddaf710ee200ae81d9",
+    "request.txt": "743d13f3a419c99308789be7d655583e9a6c2d848017934e4afbef2571a932b5",
+    "selftest.py": "70a80a8f7d2976ef972480b73de362eb0c8c00715e1ff6c07827012cca1d17bb"
+  }
+}

@@ -1,0 +1,19 @@
+Repair three regressions in a camera rental invoice. Keep the existing function
+names and parameters, including keyword calls. Return plain integers. Use only
+the Python 3.10+ standard library. Edit only booking.py, rates.py and rebates.py.
+Leave test_public.py unchanged and add no files. Generated __pycache__ is ignored.
+
+* open_days counts Monday through Friday from start inclusive to stop exclusive.
+  Ignore closed dates. The list can contain duplicates, weekends and dates
+  outside the rental. Inputs are datetime.date values with start <= stop.
+* hire_cents charges each camera 1,250 cents per open day for the first three
+  open days, then 750 per additional open day. Days >= 0 and cameras >= 1.
+* due_cents subtracts a rebate from the subtotal. One basis point is 1/10,000.
+  Round the rebate once to the nearest cent, rounding exact halves up. The
+  subtotal is nonnegative and the rate is 0 to 10,000. All numbers are integers.
+
+For example, March 3 to March 10, 2025, with March 4 listed twice and March 8
+also closed, gives four open days. Two cameras cost 9,000 cents. At 25 basis
+points, the rebate is 23 cents and the customer owes 8,977 cents.
+
+Run python -B -m unittest -v from the project directory.

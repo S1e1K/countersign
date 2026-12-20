@@ -21,7 +21,7 @@ Run `python scripts/dispatch.py` followed by the commands below. Replace `P` and
 
 - Count planning, review and final integration once in `overhead`. Each job's minutes cover only its own work. Siblings can overlap. A parent starts after its slowest child.
 - Projected elapsed minutes equal overhead plus the longest branch. Aggregate work equals overhead plus every job. A team requires independent jobs, elapsed time below `solo` and aggregate work at most `solo`. Compare like units for the same quality bar. Include expected retries. If workers must queue, do not assume overlap.
-- When the lead also writes, add an optional `lead_work` object with positive whole `minutes` and a `files` array. It can run alongside a single worker. Reserve the lead’s review time in `overhead`. The lead verifies these outputs during final integration. The CLI reserves the names but does not open a job for them.
+- When the lead also writes, add an optional `lead_work` object with positive whole `minutes` and a `files` array. It can run alongside a single worker. Include integration and [verification](review.md) time in `overhead` once. The lead accounts for the results. The CLI reserves the names but does not open a job for them.
 - Add `--history FILE` for [matched local trials](accounting.md). Choose comparable tasks, team size and measurement conventions. Adverse evidence can veto delegation. It cannot override a failed estimate. The planner checks the records you supply and cannot attest to their relevance.
 - A plan has 1–32 jobs, one owner per job, a single lead and no more than one intermediate layer. Group leads need at least two direct reports and a separate integration output. Filenames are exclusive across the plan, ignoring case.
 - Add `--commit` in a new project to save an eligible team. Confirm `committed`. A solo decision writes no plan. Without a committed plan, standalone jobs remain available.
@@ -58,7 +58,7 @@ Use flat filenames with an ASCII alphanumeric first character and up to 63 addit
 
 ## Approval and recovery
 
-`status P J` gives the current `review_id` during review. Write a separate JSON object with exactly `review_id` and `evidence`, an array of distinct observations in criterion order, each 6–1,200 characters. The CLI checks the binding and completeness. The reviewer checks the truth of each observation.
+`status P J` gives the current `review_id` during review. Write a separate JSON object with exactly `review_id` and `evidence`, an array of distinct observations in criterion order, each 6–1,200 characters. The CLI checks the binding and completeness. Keep the check source, candidate version and observed outcome. A program can supply direct evidence. Assign disputed observations to a separate reviewer. A reporting parent owns the disposition of its jobs and may use independent evidence.
 
 `accept P J --review FILE` saves `accepted/` and `acceptance.json`. Recheck with `verify P J`. Record integration and tests with `finish P J --note FILE`. Both verification and finish accept `--against DIR` for byte comparison of this job's named files, including line endings. Extra target files are allowed. Every note is plain text up to 3,000 characters.
 

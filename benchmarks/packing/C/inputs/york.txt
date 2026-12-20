@@ -1,0 +1,26 @@
+Exhibition rentals / Stock reconciliation
+Depot: York
+Target arc: 10
+Target grid: 12
+Source: bin count register / merged handheld extracts
+Scope: display stands and loose packing components
+
+bin    | rev | item         | units | damaged | status | count_ref
+YK-18  |   7 | clip         |    12 |       0 | OPEN   | YK-C15542
+YK-03  |   7 | clip         |    39 |       2 | OPEN   | YK-C15532
+YK-01  |   8 | arc_frame    |     8 |       1 | OPEN   | YK-C15584
+YK-23  |   8 | grid_frame   |     9 |       0 | OPEN   | YK-C15609
+YK-23  |   5 | grid_frame   |     8 |       0 | OPEN   | YK-C15318
+YK-09  |  12 | arc_foot     |    12 |       0 | OPEN   | YK-C15982
+YK-18  |   8 | grid_foot    |     7 |       7 | OPEN   | YK-C15639
+YK-07  |   4 | grid_foot    |     9 |       0 | OPEN   | YK-C15231
+YK-28  |   4 | clip         |    46 |       3 | OPEN   | YK-C15236
+YK-28  |   2 | clip         |    40 |       0 | OPEN   | YK-C15042
+YK-27  |   9 | arc_foot     |     9 |       2 | OPEN   | YK-C15696
+YK-03  |   6 | clip         |    39 |       1 | OPEN   | YK-C15435
+YK-12  |   6 | grid_foot    |    17 |       1 | OPEN   | YK-C15420
+YK-06  |   3 | grid_frame   |     5 |       0 | OPEN   | YK-C15119
+YK-17  |   6 | arc_frame    |     3 |       1 | OPEN   | YK-C15395
+YK-30  |   9 | arc_frame    |     2 |       0 | OPEN   | YK-C15731
+YK-30  |  10 | arc_frame    |     2 |       0 | HOLD   | YK-C15828
+YK-09  |   9 | arc_foot     |    14 |       0 | HOLD   | YK-C15691

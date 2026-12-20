@@ -1,0 +1,26 @@
+Exhibition rentals / Stock reconciliation
+Depot: Leeds
+Target arc: 12
+Target grid: 11
+Source: bin count register / merged handheld extracts
+Scope: display stands and loose packing components
+
+bin    | rev | item         | units | damaged | status | count_ref
+LS-06  |  10 | grid_foot    |     8 |       0 | OPEN   | LS-C15808
+LS-20  |   3 | arc_foot     |     6 |       0 | OPEN   | LS-C15104
+LS-28  |   5 | arc_foot     |    10 |       1 | OPEN   | LS-C15308
+LS-14  |   2 | grid_frame   |     8 |       1 | OPEN   | LS-C15027
+LS-23  |   5 | grid_frame   |     9 |       1 | HOLD   | LS-C15343
+LS-11  |   3 | arc_foot     |    16 |       0 | OPEN   | LS-C15109
+LS-21  |   2 | clip         |    39 |       3 | OPEN   | LS-C15042
+LS-14  |   1 | grid_frame   |     7 |       0 | HOLD   | LS-C14930
+LS-08  |   2 | grid_foot    |     6 |       1 | OPEN   | LS-C15037
+LS-20  |   7 | arc_frame    |     6 |       0 | OPEN   | LS-C15492
+LS-07  |   6 | arc_frame    |     9 |       1 | OPEN   | LS-C15390
+LS-01  |   4 | clip         |    36 |       0 | HOLD   | LS-C15251
+LS-01  |   3 | clip         |    36 |       0 | OPEN   | LS-C15154
+LS-34  |   8 | clip         |    46 |       4 | OPEN   | LS-C15629
+LS-15  |   7 | grid_frame   |     7 |       1 | OPEN   | LS-C15507
+LS-08  |   1 | grid_foot    |     8 |       1 | OPEN   | LS-C14940
+LS-21  |   3 | clip         |    40 |       1 | OPEN   | LS-C15139
+LS-06  |   8 | grid_foot    |    14 |       0 | HOLD   | LS-C15614

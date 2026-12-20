@@ -1,0 +1,98 @@
+{
+  "routes": [
+    {
+      "name": "fragment",
+      "original": "if not path:return page",
+      "replacement": "if not path:return None"
+    },
+    {
+      "name": "mount",
+      "original": "if not path.startswith(mount):",
+      "replacement": "if not path.lower().startswith(mount.lower()):"
+    },
+    {
+      "name": "malformed",
+      "original": "if re.search(",
+      "replacement": "if False and re.search("
+    },
+    {
+      "name": "double_decode",
+      "original": "path=unquote(path,errors='strict')",
+      "replacement": "path=unquote(unquote(path,errors='strict'))"
+    },
+    {
+      "name": "empty_stack",
+      "original": "if not stack:return None",
+      "replacement": "if not stack:continue"
+    },
+    {
+      "name": "directory",
+      "original": "in ('','.','..')",
+      "replacement": "in ('',)"
+    }
+  ],
+  "changes": [
+    {
+      "name": "edit",
+      "original": "after[k]!=before[k]",
+      "replacement": "False"
+    },
+    {
+      "name": "old_collision",
+      "original": "len(old[h])==1",
+      "replacement": "True"
+    },
+    {
+      "name": "new_collision",
+      "original": "len(new[h])==1",
+      "replacement": "True"
+    },
+    {
+      "name": "common",
+      "original": "len(old[h])==1",
+      "replacement": "list(before.values()).count(h)==1"
+    },
+    {
+      "name": "duplicate_move",
+      "original": "gone.remove(a)",
+      "replacement": "pass"
+    },
+    {
+      "name": "case",
+      "original": "sorted(gone):old.setdefault(before[k]",
+      "replacement": "sorted(gone):old.setdefault(before[k].lower()"
+    }
+  ],
+  "retest": [
+    {
+      "name": "extension",
+      "original": "('.htm','.html')",
+      "replacement": "('.html',)"
+    },
+    {
+      "name": "upper",
+      "original": "node.lower()",
+      "replacement": "node"
+    },
+    {
+      "name": "stop",
+      "original": "else:active.extend",
+      "replacement": "active.extend"
+    },
+    {
+      "name": "removed",
+      "original": "node in links and ",
+      "replacement": ""
+    },
+    {
+      "name": "depth",
+      "original": "while active:",
+      "replacement": "while active and len(marked)<1000:"
+    },
+    {
+      "name": "sort",
+      "original": "return sorted(found)",
+      "replacement": "return sorted(found,reverse=True)"
+    }
+  ]
+}

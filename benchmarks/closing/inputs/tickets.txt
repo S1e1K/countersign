@@ -1,0 +1,63 @@
+LANTERN | Group admissions | Ticket office closing instructions
+Use the two venues actually booked. The four session IDs, in reporting
+order, are E1 and E2 at the eastern venue, then W1 and W2 at the western
+venue. The first session at either stop has the gross seat count in the
+register. Take two seats out of sale for demonstration equipment in the
+second session at each stop. This adjustment is permanent. Never pool
+capacity across sessions. One party attends at most one session.
+
+Choices are comma-separated acceptable sessions, best first. Never add a
+fallback. The leading letter of an ID fixes the booking class. Priority
+is P before K before R. Within a class read the numeric suffix in
+ascending order. The intake printout is in submission order and must
+be sorted AFTER the amendments. Do not split a group or move a group
+once assigned. Party sizes already include every accompanying adult.
+
+ ID   size  access  choices
+ K4     5     -     W2,W1
+ P2     6     -     W1,W2
+ R2     4     -     E2,W1
+ K2     6     Y     W2,E2
+ R4     2     -     W1,E2
+ P4     4     -     E2,E1
+ K1     4     -     W1,E1
+ P1     5     Y     E1,W1
+ R1     3     -     E1,E2
+ R5     2     -     E1,W2
+ K3     5     -     E2,W2
+ R3     3     -     W2,E1
+ P3     7     -     E1,E2
+ K5     4     -     W1,E1
+ P5     3     Y     W1,W2
+ R6     1     -     W2,W1
+
+Signed intake amendments in time order
+  14:00  P5 cancelled. K3 corrected to four attendees.
+  14:10  R4 changes to W2 only.
+  14:20  R4 withdraws the change. Restore the original choices.
+  14:30  Close the list with no further changes.
+Unsigned phone slip asking for an extra place in P3 must be ignored.
+Cancelled IDs leave the queue entirely, including the standby list.
+
+Start pass one with two protected places WITHIN each session capacity.
+Walk the full priority queue once. At each party, try its choices in order
+and book the first session with enough eligible space. A Y party may use
+any free places and consumes protected places first. An ordinary party
+may use only the free places outside the remaining protection. If no
+choice works, defer that party and continue with the next one.
+
+Only after the entire queue has had its first chance, release all unused
+protection. In pass two retry only deferred parties in original priority
+order, using their original preference order and all remaining free
+places. Leave failures on standby. No more passes.
+
+Write exactly these top-level keys in tickets.json
+  tour       as defined by the reservations desk
+  groups     object keyed by all four session IDs. Each value is an
+             array of party IDs in actual assignment order, pass one
+             followed by pass two, including [] for an empty session
+  free       four integers for unused saleable places, in reporting order
+  released   IDs booked in pass two, in pass-two processing order
+  standby    unbooked active IDs in original priority order
+  cancelled  cancelled IDs sorted in the same priority order
+Use arrays for released, standby and cancelled, even when empty.

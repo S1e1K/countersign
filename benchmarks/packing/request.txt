@@ -1,0 +1,17 @@
+Outputs: bristol.json, leeds.json, york.json
+Prepare today's display stand packing returns for the three rental depots. Use each depot's stock extract and the current packing_order.txt. Return exactly the three named UTF-8 JSON files at the delivery root, one per matching input stem. Each file must contain one object with exactly the following keys. Use unique keys throughout, literal text as supplied and nonnegative JSON integers for all counts. Object key order is immaterial.
+
+order, priority, clip_reserve
+  Copy the order code, the ordered list of two style names (a JSON array) and the per-depot clip reserve. These must agree across all three files.
+depot
+  Copy the depot name including its capitalization.
+held
+  List all currently held bin IDs once each, in ascending text order, as an array of strings.
+stock, left
+  Two objects, each with keys arc_frame, arc_foot, grid_frame, grid_foot and clip. Give usable stock before packing and usable stock remaining afterwards. Include reserved clips in both counts.
+packed, short
+  Two objects, each with keys arc and grid. Report whole stands packed by style and the unmet part of each target.
+clip_gap
+  Give the smallest extra clip quantity the depot would need to pack all stands supported by today's frames and feet up to the targets, while keeping the reserve. Ignore any potential later delivery of frames or feet.
+
+Recompute from the supplied records for this run. No transfers between depots.

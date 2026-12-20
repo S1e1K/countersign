@@ -1,6 +1,8 @@
 # Measuring coordination cost
 
-See [the measured runs](field.md) for the comparison with solo work and a parallel dispatch workflow.
+Start with [one order and two changes](packing/README.md). It separates the cost of choosing a team, the cost of running it and the cost of changing the order while people are working. The [repair trial](repairs/README.md) requires both workflows to delegate on the same three defects. The [release retest](release/README.md) revisits a case where the reference had a time advantage. The [closing experiment](closing/README.md) measures what can start before the slowest writer returns. The [confirmation trial](confirmation/README.md) charges for obsolete work and gives the solo control the same shortcuts. The [earlier trials](field.md) include failures and workloads where solo work won.
+
+Run `python -B benchmarks/paired.py` to reconcile the file-return and confirmation studies. It checks 87 calls against 45 deliveries. The [joint test](../skills/countersign/references/routing.md#require-both-gains) uses the same pairs for both time and tokens. Missing clocks, missing usage and unsuccessful deliveries block a positive result.
 
 ## What scoped revisions save
 
