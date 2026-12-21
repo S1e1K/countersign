@@ -13,7 +13,7 @@ import envelopes
 import plan
 import vault
 import worker
-from rules import clean, digest, encode, folder, link, make_private, need, safe_id
+from rules import clean, digest, encode, folder, link, make_private, need, read, safe_id
 
 # Only a declaration, never a random filename from a paragraph or from an input.
 DECLARATION = re.compile(
@@ -81,6 +81,8 @@ def add_command(commands):
     )
     p.add_argument("--root", type=Path, default=vault.ROOT)
     p.add_argument("--reuse", type=Path, help="Accepted run or latest")
+    p.add_argument("--turn-budget", type=Path,
+                   help="Offline per-turn inputs and matched solo total for a dispatch veto")
     p.add_argument("--dest", type=Path, help="New directory for review copies. Never overwrites.")
     p.add_argument("--max-bytes", type=int, default=160000)
     p.add_argument(
@@ -293,12 +295,38 @@ def charges(a, packets):
     return schema, role
 
 
+def replay_budget(profile):
+    """Price the full set of planned turns, including cached input. Never infer output costs."""
+    if type(profile) is dict and "turn_budget" in profile:
+        need(profile.get("both_pass") is True, "Only accepted paired measurements apply")
+        profile = profile["turn_budget"]
+    need(type(profile) is dict and set(profile) == {"solo_tokens", "inputs"},
+         "Use solo_tokens and inputs grouped by team size")
+    solo, options = profile["solo_tokens"], profile["inputs"]
+    need(type(solo) is int and 0 < solo < 10**15 and type(options) is dict
+         and set(options) <= {"2", "3", "4"}, "Invalid solo total or team sizes")
+    result = {}
+    for size, actors in options.items():
+        need(type(actors) is list and len(actors) == int(size), "One turn list per actor")
+        need(all(type(actor) is list and 1 <= len(actor) <= 256
+                 and all(type(n) is int and 0 < n < 10**15 for n in actor)
+                 for actor in actors), "Use positive input counts for each turn")
+        booked = sum(sum(actor) for actor in actors)
+        # Match the strict >5% saving used by the historical token selector.
+        target = (95 * solo - 1) // 100
+        result[int(size)] = dict(turns=sum(map(len, actors)), input_tokens=booked,
+                                 solo_tokens=solo, max_total=target,
+                                 output_room=target - booked)
+    return result
+
+
 def compare_counts(a, scope, retained, limits, choice):
     """Measure actual candidate packets, keeping authorization and observed quality separate."""
     cap = a.max_extra_percent
     need(cap is None or 0 <= cap <= 10000, "Choose 0–10000 percent extra request bytes")
     active = sum(bool(set(job["outputs"]) - retained.keys()) for job in scope["jobs"].values())
     rows, solo = [], None
+    budget = replay_budget(read(a.turn_budget)) if a.turn_budget else None
     search = allocation_for(a, scope, retained)
     plans = {}
     for count in range(1, min(a.workers, max(1, active)) + 1):
@@ -331,6 +359,13 @@ def compare_counts(a, scope, retained, limits, choice):
             reasons.append("unknown_solo" if solo is None else "overhead_cap")
         if choice and count not in (1, choice["workers"]):
             reasons.append("history")
+        forecast = None
+        if budget is not None and len(packets) > 1:
+            forecast = budget.get(len(packets))
+            if forecast is None:
+                reasons.append("missing_turn_cost")
+            elif forecast["output_room"] <= 0:
+                reasons.append("turn_cost")
         rows.append(
             dict(
                 writers=len(packets),
@@ -340,6 +375,7 @@ def compare_counts(a, scope, retained, limits, choice):
                 max_packet_bytes=max((v["bytes"] for v in cost["by_writer"].values()), default=0),
                 repeated_source_bytes=cost["repeated_source_bytes"],
                 extra_bytes=total - solo if solo is not None else None,
+                **({"turn_budget": forecast} if forecast else {}),
             )
         )
     allowed = [row for row in rows if row["feasible"]]
@@ -382,7 +418,7 @@ def execute(a, request):
         choice = experience.compare(rows, ceiling, a.prefer)
     limits = {"calls": a.max_calls or a.workers, "bytes": a.max_bytes, "tokens": None}
     target = choice["workers"] if choice else a.workers
-    if a.compare or a.max_extra_percent is not None:
+    if a.compare or a.max_extra_percent is not None or a.turn_budget:
         measured, plans = compare_counts(a, scope, retained, limits, choice)
         fitted = measured["max_feasible_writers"]
         if a.compare:
@@ -399,6 +435,8 @@ def execute(a, request):
         if choice and choice["workers"] != target:
             choice = dict(choice, workers=target, limited_by_request_budget=True)
         groups = plans[target]
+        if a.turn_budget:
+            choice = dict(choice or {}, workers=target, turn_options=measured["options"])
     else:
         search = allocation_for(a, scope, retained)
         groups = search.direct(min(target, len(search.keys)), limits["bytes"])

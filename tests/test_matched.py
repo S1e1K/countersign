@@ -20,6 +20,16 @@ def task(one=False):
 
 
 class Against(unittest.TestCase):
+    def test_bridge_to_dispatch(self):
+        from quick import replay_budget
+        pair = matched(task(), task(True))
+        priced = replay_budget(pair)
+        self.assertEqual(priced[3]["input_tokens"], 300)
+        self.assertLess(priced[3]["output_room"], 0)
+        self.assertNotIn("turn_budget", matched(task(True), task()))
+        self.assertNotIn("turn_budget", matched(task(), task()))
+        self.assertRaises(ValueError, replay_budget, dict(pair, both_pass=False))
+
     def test_delta_and_exact_budget(self):
         pair=matched(task(),task(True))
         self.assertTrue(pair["both_pass"])

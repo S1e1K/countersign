@@ -4,6 +4,12 @@ A spare seat is an option. Start with the work that determines delivery time. If
 
 Compare settings on identical work before treating a delay as a property of the model. Keep endpoint, effort, tool access and client readiness distinct. Recheck a representative task after a service or model changes. If a source offers a separate final response, collect only that response. Reject placeholders and check the complete return against the assigned role. Join by identity and expected output, regardless of arrival order.
 
+## Cost before dispatch
+
+A completed `account.py TEAM --against SOLO` comparison of accepted work with complete per-call team inputs can carry a `turn_budget`. Save that numeric report privately. On the same job shape, tool access and model settings, add `--turn-budget REPORT` to `cs.py work` including on `--compare`. Keep `--prefer tokens` for recurring client jobs. The budget can veto a team. It never overrides history, call limits or permission.
+
+The check prices every reported input, including cached tokens. If the entire output would have to fit in zero or fewer tokens to beat the previous solo total by more than 5%, exclude the team before dispatch. Unknown team sizes are excluded. This is a replay of a specific call pattern. More efficient patterns can change the decision. Positive room does not predict a win. The control does not cap live provider use.
+
 ## Schedule the last job
 
 Do not wait for a file you can work without. Write down the few shared assumptions once. If the final step has a real data dependency, wait for that specific return. If it only needs agreed interfaces, prepare it in parallel. First decide whether an existing local check can do it. If a capable writer has room, bundle both outputs in that person's initial assignment. If the finish order is uncertain, use [the first eligible writer](run.md#start-together) within the granted budget. Count the extra session, including its startup context.

@@ -271,6 +271,17 @@ def matched(current, baseline):
         "seconds_delta": round(a["seconds"] - b["seconds"], 6),
         "usage_delta": delta, "context_delta": None, "fixed_traffic": None,
     }
+    # Emit a reusable, content-free veto only for an accepted team versus one writer.
+    actors = current["actors"]
+    if (accepted and len(baseline["actors"]) == 1 and 2 <= len(actors) <= 4
+            and a.get("context_cost") and b["usage"]["tokens"]
+            and all(len(r["calls"]) <= 256 and all(c["input"] for c in r["calls"])
+                    for r in actors.values())):
+        result["turn_budget"] = {
+            "solo_tokens": b["usage"]["tokens"],
+            "inputs": {str(len(actors)): [[c["input"] for c in r["calls"]]
+                                        for r in actors.values()]},
+        }
     # Only complete paired histories can explain the difference in three parts.
     u, v = a.get("context_cost"), b.get("context_cost")
     if u and v:

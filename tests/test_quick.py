@@ -68,6 +68,41 @@ class Direct(unittest.TestCase):
         self.assertEqual(login.call_count, int(bool(self.views)))
         return row
 
+    def test_budget_declines_before_delivery_and_preserves_the_work(self):
+        import json
+        path = self.root / "cost.json"
+        path.write_text(json.dumps({"solo_tokens": 100, "inputs": {"2": [[35, 30], [30]]}}))
+        flags = ["--turn-budget", str(path)]
+        report, code = self.run_with(*flags, "--compare")
+        self.assertEqual(code, 0)
+        self.assertEqual(report["max_feasible_writers"], 1)
+        self.assertEqual(report["options"][1]["reasons"], ["turn_cost"])
+        self.assertEqual(report["options"][1]["turn_budget"]["turns"], 3)
+        row = self.deliver("budget", *flags)
+        self.assertEqual(row["usage"]["calls"], 1)
+        self.assertEqual(row["route"], "direct:solo")
+        self.assertEqual(set(next(iter(row["grants"].values()))["outputs"]),
+                         {"east.json", "west.json"})
+        self.approve(row)
+        again, code = self.run_with(*flags, "--reuse", "latest")
+        self.assertEqual((code, again["planned_calls"]), (0, 0))
+
+    def test_budget_is_a_veto_only(self):
+        import json
+        path = self.root / "cost.json"
+        flags = ["--turn-budget", str(path)]
+        for data, count in [({}, 1), ({"2": [[35, 25], [30]]}, 2),
+                            ({"2": [[35, 29], [30]]}, 1)]:
+            path.write_text(json.dumps({"solo_tokens": 100, "inputs": data}))
+            row, _ = self.run_with(*flags)
+            self.assertEqual(row["planned_calls"], count)
+        path.write_text(json.dumps({"solo_tokens": 100, "inputs": {"2": [[1], [1]]}}))
+        row, _ = self.run_with(*flags, "--prefer", "tokens")
+        self.assertEqual(row["planned_calls"], 1)
+        for malformed in ({"2": [[True], [1]]}, {"2": [[1]]}, {"2": [[], [1]]}):
+            self.assertRaises(ValueError, quick.replay_budget,
+                              {"solo_tokens": 100, "inputs": malformed})
+
     def test_offline_preview_no_files_or_client(self):
         with patch.object(clients, "login") as login:
             row, code = self.run_with()

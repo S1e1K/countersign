@@ -1,7 +1,7 @@
 {
   "name": "countersign",
-  "version": "1.6.0",
-  "description": "Keep one lead, route independent work and reopen only the parts a correction changes.",
+  "version": "1.7.0",
+  "description": "Route work by dependency, validate returns by revision and reschedule only the branches invalidated by a change.",
   "author": {
     "name": "XKX"
   },
