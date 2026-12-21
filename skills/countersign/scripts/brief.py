@@ -56,8 +56,14 @@ def projection(ref, base, cache):
     """Slice before inclusion and privacy screening. Unselected text stays in this process."""
     need(base is not None, "Supply --sources with a trusted directory")
     library = isinstance(ref, dict) and "view" in ref
+    record = isinstance(ref, dict) and "pointer" in ref
     if isinstance(ref, str):
         name = filename(ref)
+        span = None
+    elif record:
+        fields(ref, {"file", "pointer"})
+        name = filename(ref["file"])
+        need(name.endswith(".json"), "Select named records from JSON files only")
         span = None
     elif library:
         fields(ref, {"file", "view"})
@@ -74,8 +80,13 @@ def projection(ref, base, cache):
         )
     if name not in cache:
         need(len(cache) < 48, "Too many sources")
-        cache[name] = text_file(base / name, keep_bom=not name.endswith((".json", ".csv")))
-    data = cache[name]
+        cache[name] = (text_file(base / name, keep_bom=not name.endswith((".json", ".csv"))), {})
+    data, memo = cache[name]
+    if record:
+        from record_view import select
+
+        data = select(data, ref["pointer"], memo)
+        name += "#" + ref["pointer"]
     if library:
         from library_view import project
 

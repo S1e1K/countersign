@@ -53,4 +53,18 @@ The runner can make that choice on repeat work. Set an authorized ceiling of N w
 
 The runner previews a plain-text request and a dedicated folder offline. Direct delivery needs an explicit client choice, authorization to share the selected material and a compatible signed-in subscription CLI. [Review access and limits](skills/countersign/references/clients.md) before using it. The local record contains plaintext. It cannot isolate processes that share your operating-system account. A staged draft still needs independent acceptance.
 
+## Before asking for another draft
+
+A second pair of hands can fix a mistake. It can also introduce one on a page I had already checked.
+
+[Look at the evidence](skills/countersign/references/triage.md) first. `cs.py triage` keeps the work that still has support and names one check worth doing next. `cs.py replay` compares two ways of spending the same number of handoffs. It counts rescues and regressions, including cases both choices missed. Unknown outcomes stay visible.
+
+## One catalog
+
+[Catchword](https://github.com/S1e1K/catchword) keeps a story or project intact between sessions. Countersign routes the work. [Colophon](https://github.com/S1e1K/colophon) checks the ZIP before it leaves. The [catalog](.agents/plugins/marketplace.json) lists all three.
+
+## Give each reader the right lines
+
+On three lookups, [pinned passages](skills/countersign/references/context.md#pin-a-passage) cut the evidence packets from **10,699 to 1,203 tokens**. All six answers were correct. Total worker usage fell 8.4% including cached input. Finding the ranges and coordinating people were outside this check.
+
 © [XKX](https://kexiangxiong.com)

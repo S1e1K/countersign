@@ -57,4 +57,18 @@ python -B .agents/skills/countersign/scripts/cs.py doctor
 
 本地入口可以离线预览一份文字需求和一个专用文件夹。直接派单要明确指定客户端，确认有权分享选中的材料，并且已经登录受支持的订阅客户端。先看[权限与限制](skills/countersign/references/clients.md)。本机记录含明文，同一系统账户下的进程仍可能读到。生成的文件要独立验收后才能交付。
 
+## 再写一遍之前
+
+我有时也想把稿子多交给一个人看看。怕的是他改对了一行，顺手又改错了另一行。
+
+先把[验过的和还欠的](skills/countersign/references/triage.md)分开。`cs.py triage` 留下依据仍在的部分，指出下一次值得做的检查。`cs.py replay` 用同样多的名额比较两种分法。改好了几份，改坏了几份，两边都错过了几份，分开记。没跑过的结果，留空。
+
+## 三件工具
+
+[Catchword](https://github.com/S1e1K/catchword) 负责接档，Countersign 分工，[Colophon](https://github.com/S1e1K/colophon) 验收交付包。三件工具共用一份[目录](.agents/plugins/marketplace.json)。
+
+## 只递过去需要的几行
+
+三道查阅题里，[按行派发](skills/countersign/references/context.md#pin-a-passage)把材料从 **10,699 Token 减到 1,203**。两组共六份答案全部正确。计入缓存输入，执行者总 Token 减少 8.4%。定位行号和协调成本另计。
+
 © [XKX](https://kexiangxiong.com)

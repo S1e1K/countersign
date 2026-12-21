@@ -1,8 +1,13 @@
 """Check all writer returns against current routed evidence and stage a separate candidate."""
 
 import argparse
+import sys
 import json
 from pathlib import Path
+
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from context import payload, project, shape
 from rules import checks, digest, encode, folder, link, make_private, need, read, safe_id, unpack

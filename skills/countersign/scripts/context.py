@@ -6,6 +6,10 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from rules import FILE, RESERVED, clean, digest, encode, folder, link, need, read, safe_id
 
 LIMIT = 160_000
@@ -62,6 +66,51 @@ def validate_view(view):
     return view
 
 
+def _location(filename, lines):
+    name_ok(filename)
+    need(type(lines) is list and len(lines) == 2 and all(type(n) is int for n in lines)
+         and 1 <= lines[0] <= lines[1] <= 2_000_000, "Invalid inclusive line range")
+    return f"{filename}#L{lines[0]}-L{lines[1]}"
+
+
+def _read_source(root, filename, lines=None):
+    need(root is not None, "A reviewed source directory is required")
+    path = folder(root) / filename
+    maximum = LIMIT if lines is None else 2_000_000
+    need(not link(path) and path.is_file() and path.stat().st_size <= maximum,
+         "Missing, linked or oversized evidence")
+    with path.open("rb") as stream:
+        data = stream.read(maximum + 1)
+    need(len(data) <= maximum, "Oversized evidence")
+    value = data.decode("utf-8-sig")
+    if lines is None:
+        return dict(source=filename, text=value)
+    locator = _location(filename, lines)
+    # Only LF and CRLF end a line. Preserve the selected text and line endings.
+    start = 0
+    for _ in range(lines[0] - 1):
+        start = value.find("\n", start) + 1
+        need(start > 0, "Range outside source")
+    end = start
+    for _ in range(lines[1] - lines[0] + 1):
+        need(end < len(value), "Range outside source")
+        offset = value.find("\n", end)
+        end = len(value) if offset < 0 else offset + 1
+    return dict(source=locator, text=value[start:end])
+
+
+def pin(path, lines, owners):
+    """Make a board entry for explicitly reviewed lines. No content in the receipt."""
+    path = Path(path)
+    _location(path.name, lines)
+    strings(owners, 32, 48)
+    for owner in owners:
+        safe_id(owner)
+    entry = _read_source(path.parent, path.name, lines)
+    clean(entry["text"], 80_000)
+    return dict(to=owners, file=path.name, lines=lines, pin=digest(entry))
+
+
 def project(board, owner, root=None):
     """Only open evidence explicitly routed to this owner. No chat or repository scan."""
     shape(board, ("project", "rules", "jobs", "facts"))
@@ -80,7 +129,13 @@ def project(board, owner, root=None):
         safe_id(key)
         need(isinstance(fact, dict), "Expected a routed fact")
         inline = "text" in fact
-        shape(fact, ("to", "source", "text") if inline else ("to", "file"))
+        scoped = "lines" in fact or "pin" in fact
+        if scoped:
+            shape(fact, ("to", "file", "lines", "pin"))
+            _location(fact["file"], fact["lines"])
+            need(isinstance(fact["pin"], str) and HEX.fullmatch(fact["pin"]), "Invalid range pin")
+        else:
+            shape(fact, ("to", "source", "text") if inline else ("to", "file"))
         audience = fact["to"]
         strings(audience, 32, 48)
         need(all(person in jobs for person in audience), "Unknown recipient")
@@ -91,13 +146,9 @@ def project(board, owner, root=None):
         if inline:
             entry = dict(source=fact["source"], text=fact["text"])
         else:
-            need(root is not None, "A reviewed source directory is required")
-            path = folder(root) / fact["file"]
-            need(
-                not link(path) and path.is_file() and path.stat().st_size <= LIMIT,
-                "Missing, linked or oversized evidence",
-            )
-            entry = dict(source=path.name, text=path.read_bytes().decode("utf-8-sig"))
+            entry = _read_source(root, fact["file"], fact.get("lines"))
+            if scoped:
+                need(digest(entry) == fact["pin"], "Source excerpt changed. Review before dispatch.")
         chosen[key] = entry
     return validate_view(
         dict(
@@ -175,6 +226,11 @@ def restore(packet, retained=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
+    select = actions.add_parser("pin", help="bind a reviewed, inclusive line range to a fact")
+    select.add_argument("source", type=Path)
+    select.add_argument("first", type=int)
+    select.add_argument("last", type=int)
+    select.add_argument("--to", action="append", required=True)
     make = actions.add_parser("view")
     make.add_argument("board", type=Path)
     make.add_argument("owner")
@@ -187,6 +243,10 @@ def main():
     apply.add_argument("--retained", type=Path)
     args = parser.parse_args()
     try:
+        if args.action == "pin":
+            result = pin(args.source, [args.first, args.last], args.to)
+            sys.stdout.buffer.write(encode(result))
+            return
         base = read(args.retained) if args.retained else None
         if args.action == "view":
             view = project(read(args.board, 2_000_000), args.owner, args.sources)

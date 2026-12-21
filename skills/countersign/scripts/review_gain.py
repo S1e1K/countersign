@@ -1,11 +1,16 @@
 """Replay additional checks against labeled cases. Reads local data and never approves work."""
 
 import argparse
+import sys
 from collections import Counter
 import json
 import math
 from pathlib import Path
 from statistics import median
+
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rules import need, read, safe_id
 

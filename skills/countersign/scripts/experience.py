@@ -16,7 +16,7 @@ def keys(scope, client, effort, label, remaining):
     exact = digest([scope, sorted(remaining)])
     contract = {k: v for k, v in scope.items() if k != "evidence"}
     lengths = {k: len(encode(v)).bit_length() for k, v in scope["evidence"].items()}
-    group = digest(["direct-1", label, client, effort, contract, lengths, sorted(remaining)])
+    group = digest(["direct-2", label, client, effort, contract, lengths, sorted(remaining)])
     return group, exact
 
 

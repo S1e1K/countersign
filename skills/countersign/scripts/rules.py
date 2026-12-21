@@ -16,7 +16,8 @@ SENSITIVE = re.compile(
     r"-----BEGIN [^-\n]{0,50}PRIVATE KEY-----|(?:sk-(?:ant-)?|gh[pousr]_|github_pat_|xox[baprs]-)[a-z0-9_-]{12,}"
     r"|(?:AKIA|ASIA)[A-Z0-9]{16}|(?:[\\/]Users[\\/]|/home/)[^/\\\s]+[\\/]|\b[a-z]:[\\/](?!/)|file://"
     # RFC 2606 reserves these three exact second-level domains for documentation.
-    r"|[\w.+-]+@(?!example\.(?:com|org|net)(?![\w.-]))[\w.-]+\.[a-z]{2,}"
+    # Start at the first character of a candidate run, never each possible suffix.
+    r"|(?<![\w.+-])[\w.+-]+@(?!example\.(?:com|org|net)(?![\w.-]))[\w.-]+\.[a-z]{2,}"
     r"|(?<!\d)1[3-9][0-9]{9}(?!\d)"
     r"|https?://[^\s/?#]*:[^/\s]*@|https?://[^\s]*[?&](?:code|token|key|signature)="
     r"|(?:api[_-]?key|password|passwd|auth[_-]?token|access[_-]?token|client[_-]?secret|密码|口令|令牌|密钥)"
@@ -135,9 +136,7 @@ def unpack(raw, spec):
         "Expected a single files object",
     )
     files = obj["files"]
-    need(
-        set(files) == set(spec["outputs"]), "The returned filenames differ from the requested set"
-    )
+    need(set(files) == set(spec["outputs"]), "The returned filenames differ from the requested set")
     for body in files.values():
         need(body != "<UTF-8 text>", "Reply contains an unfilled placeholder")
         need(isinstance(body, str) and "\0" not in body, "Expecting plain UTF-8 text")

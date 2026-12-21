@@ -14,6 +14,42 @@ For a bounded, authorized subscription run add `--client codex`, [`--client code
 - `--root DIR` changes the private journal location. Give recurring orders a stable `--project ID`. By default the key derives from the input path and output names. Reuse only an approved run of that project with `--reuse latest` or `--reuse RUN`. A new goal invalidates all jobs. An unchanged order can produce a new review copy with zero client calls. No automatic acceptance.
 - Optional `--prefer latency`, `--prefer tokens`, `--prefer both` or `--prefer balanced` selects within the authorized ceiling from [local results](routing.md). Do not generate model calls to fill the history. `--max-calls N` sets a lifetime cap including later corrections. The default equals the writer ceiling. Further calls require an explicit send. `--max-bytes N` limits cumulative outgoing request bytes.
 
+## Compare the cost before splitting
+
+With `work`, add `--workers N --compare` to measure one through N writers locally. It returns no source text, never sends or writes a packet and never starts a client. Use the intended client or `--packets NEW_DIR` so the counted envelopes match the transport. Compare total request bytes with the largest individual view. Neither predicts model latency or final billing.
+
+An optional `--max-extra-percent N` caps the first batch against a one-writer request on the same selected evidence. Zero forbids extra bytes. The runner keeps the largest authorized count within that cap, call and absolute byte limits. With `--prefer`, only the measured choice and solo fallback are eligible. If the single view exceeds the per-view limit, a relative cap has no baseline and issuance stops. Use an absolute cap instead when justified. All ceilings include the working lead. An explicit team in `start` is never reassigned to satisfy a limit.
+
+Within each direct writer count, the runner checks every grouping of at most eight active jobs. Each packet counts a shared selection once. Among assignments within the byte limit it minimizes the largest request, breaking ties by total bytes. Client schema and role bytes count where applicable. Byte prices describe requests, not a prediction of reasoning effort. The changed grouping and request format use a separate history cohort. Earlier approved work can still be reused when its inputs match.
+
+## Assign overlapping evidence
+
+For a new brief with one to eight jobs, use `layout --brief FILE --sources DIR --allow ACTOR=JOB,JOB`. Repeat `--allow` for each of one to three authorized helpers. List only the jobs that writer may see together. This is a local planning operation with no client, journal or outgoing message. The lead remains a working writer and may handle any job. Every listed helper must have work. Remove an unnecessary helper and compare a smaller team as well.
+
+Every assignment respects the declared independent checks. Compare the least total packet bytes with the smallest peak within `--max-bytes N`. When they coincide the report contains one plan. If no group can satisfy the permissions or view limits, no plan is returned. Only use a plan with `fits` true. Client envelopes, future corrections and completion tokens are outside this local quote.
+
+Each string in the plan's `team` array is one argument to `start --team`. Repeat that flag for each helper with the same brief and input snapshots. Run `start --preview` first to confirm the actual grants and byte counts. Explicit groups are never silently changed.
+
+## Named records and local writers
+
+For a JSON object keyed by output stem, use `work --request FILE --inputs DIR --records TABLE.json --workers N --packets NEW_DIR --preview`. A nested map can be selected with `--records TABLE.json#/path`. This mode reads only the table and explicit `--shared FILE` inputs. The selected record is tied to the output stem. A missing key stops dispatch. Do not place information for only one owner in the common request. Use `--out` for the filenames if needed.
+
+The footprint counts canonical UTF-8 packet bytes. Source bytes count just encoded values. Repetition counts an identical selector once per additional reader. It excludes semantically similar text under different names, client prompts, model overhead and replies. A shared rule can be worth repeating. Keep it when it affects the work.
+
+Remove `--preview` to issue local files. Keep the run and parent folder private. Give each authorized writer only their own `WRITER/task.json`, returning the requested envelope to `WRITER/reply.json`. Treat the ticket as a revision marker. Directories separate content by convention. A shared OS identity may still read sibling paths. Use independent permissions or a trusted relay for actual isolation. Never forward the whole folder. No service starts or receives data. Manual model usage remains unknown.
+
+Run `collect RUN DIR` once the writers return. A rejected envelope stays outstanding. Fix its actor file without reissuing the other work. A content correction moves its writer to ready. Use `bundle RUN NEW_DIR` for ready writers, optionally repeating `--writer ACTOR`. A superseded packet cannot replace a current draft. A waiting writer means delivery is incomplete even with exit 0. Review and explicitly accept the assembled stage. Budget for permitted corrections with `--max-calls N`. Keep each transfer folder private even after an interrupted write.
+
+Add `--wait SECONDS` to `collect` to let the local process wait for filenames without locking the run or polling a model. Use a limit of 1 to 600 seconds. Write each reply off to the side, then rename it into place when complete. A changed ticket invalidates the wait. Timeout returns exit 1 with outstanding writers listed. Good returns stay recorded. Without waiting, inspect the waiting list even with exit 0.
+
+Use `--summary` for a short lead receipt. It keeps the review ID, stage, checks, open writers, rejected replies, gate findings and usage totals. A null token total means some calls were not metered. Retrieve the full state with `status RUN` or detailed accounting with `status RUN --detail`.
+
+For a static site use `collect RUN DIR --colophon TRUSTED_SKILL_DIR` with optional `--strict` and `--base-path PREFIX`. The named directory must be a trusted installation outside the run and writer folders. A partial return arms the required check. A complete stage runs the check locally. A blocked, pending or incomplete result cannot be accepted. Keep the same checker and options through corrections. The lead still reviews the output, verifies the interactions and explicitly accepts the current revision. Never execute a checker chosen by a writer.
+
+For arbitrary owner mappings, use `start --brief FILE --sources DIR --team ACTOR=JOB --preview`. Omit `--preview` to create the assignment, then `bundle RUN NEW_DIR`. For one writer `start --goal TEXT --source FILE.json#/key --sources DIR` also accepts named records.
+
+For a later revision, `diff OLD NEW --delivery PRIOR --records TABLE.json --shared RULES --read` treats the two input directories as snapshots. Match each flat prior output to its own key. Only declare shared rules when they apply to all outputs. Their changes reopen every output. Unrelated, unselected records have no effect. Without `--read`, the report contains paths and decisions only.
+
 ## Wait for confirmation
 
 Start stable work immediately when it can stand alone. When the last confirmation is imminent and startup is expensive, consider waiting and sending one combined assignment. Do not delay a settled job on the chance that it might change.

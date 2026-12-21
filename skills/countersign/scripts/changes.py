@@ -31,6 +31,8 @@ def replace_inputs(d, s, sources=None, raw=None, at=None):
                 file, sep, span = name.partition("#")
                 if not sep:
                     return name
+                if span.startswith("/"):
+                    return {"file": file, "pointer": span}
                 if span == "library":
                     return {"file": file, "view": "python-library"}
                 return {"file": file, "lines": list(map(int, span.split("-")))}

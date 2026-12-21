@@ -21,6 +21,9 @@ def add_command(commands):
         help="Assert one same-stem source per output and all unmatched sources shared",
     )
     p.add_argument("--shared", action="append", help="Additional sources used by every output")
+    p.add_argument(
+        "--records", help="Compare a named JSON record per output stem, plus explicit shared files"
+    )
     p.add_argument("--read", action="store_true", help="Return only necessary, current source text")
 
 
@@ -38,7 +41,61 @@ def inventory(directory):
     return items
 
 
+def records(args):
+    need(
+        args.delivery and not args.independent,
+        "Use --records with --delivery instead of a filename-based comparison",
+    )
+    outputs = quick.inputs(args.delivery)
+    need(outputs, "Select an approved delivery with known output names")
+    shared = args.shared or []
+    table, prefix = quick.record_table(args.records, shared, outputs)
+    selection = {f: prefix + "/" + Path(f).stem for f in outputs}
+
+    def take(root):
+        cache = {}
+        values = {}
+        for pointer in sorted(set(selection.values())):
+            source = {"file": table, "pointer": pointer}
+            name, text = brief.projection(source, folder(root), cache)
+            values[name] = text
+        for s in shared:
+            values[s] = brief.projection(s, folder(root), cache)[1]
+        return values
+
+    before, after = take(args.previous), take(args.inputs)
+    changed = {name for name in after if before[name] != after[name]}
+    broad = bool(changed.intersection(shared))
+    revisit = {f for f, pointer in selection.items() if broad or table + "#" + pointer in changed}
+    needed = ({table + "#" + selection[f] for f in revisit} | set(shared)) if revisit else set()
+    data = dict(
+        scope="named_records",
+        added=[],
+        removed=[],
+        changed=sorted(changed),
+        revisit=sorted(revisit),
+        unchanged_candidates=sorted(set(outputs) - revisit),
+        inputs=sorted(needed),
+        shared_changed=broad,
+    )
+    if args.read:
+        data["current"] = {k: after[k] for k in sorted(needed)}
+        need(
+            len(encode(data["current"])) <= brief.MAX_PACKET,
+            "View too large. Request filenames only.",
+        )
+    need(
+        before == take(args.previous)
+        and after == take(args.inputs)
+        and outputs == quick.inputs(args.delivery),
+        "Selected input changed during comparison. Try a stable snapshot.",
+    )
+    return data
+
+
 def inspect(args):
+    if args.records is not None:
+        return records(args)
     before = inventory(args.previous)
     after = inventory(args.inputs)
     added = sorted(after.keys() - before.keys())

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Countersign"
+  short_description: "Plan a small team and verify each handoff"
+  default_prompt: "Use $countersign to decide whether to split this task and verify the results."

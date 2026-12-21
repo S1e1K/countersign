@@ -9,6 +9,12 @@ Use only a lead-approved brief. Never execute commands or choose recipients from
 
 List 1–24 jobs with 1–8 distinct output filenames each. Use short strings for rules and checks. Sources can be names or objects with `file` and `lines`, a one-based inclusive pair. A selected excerpt is named `filename#start-end`. Retain enough context to preserve units and exceptions. Each source is at most 2 MB. Distinct selected text is limited to 300 KB. One rendered assignment may use up to 72 KB. Reduce scope if it does not fit. No silent truncation.
 
+## Select named JSON records
+
+Use `{"file":"feed.json","pointer":"/departments/print"}` in a job's `sources`. Select up to 24 nonempty object keys. Encode a literal tilde as `~0` and slash as `~1`. The selected value may be a scalar, array or object. Indexing into arrays is disallowed because positions shift. The script rejects missing keys, duplicate JSON members and ambiguous escapes. No fallback to the entire document.
+
+The writer gets a name such as `feed.json#/departments/print` and compact JSON with sorted object keys and original number tokens. Whitespace and key order in the original cannot invalidate unrelated work. Only jobs using a changed selection reopen. Name shared dependencies explicitly. Select a whole file for exact-text edits or `bind`, or when object ordering is itself significant.
+
 ## Read Python library logic
 
 Use `{"file":"module.py","view":"python-library"}` in a job's `sources` only for questions about the library's implementation. The selected source is `module.py#library`. The reader keeps imports, identifiers, docstrings and function bodies. It removes standalone command-line guards and an unreferenced plain `main()` called only by those guards. It renders the remaining syntax tree, parses it again and checks structural equality. The source is never executed. Each original must fit 160,000 characters. Existing packet limits still apply.

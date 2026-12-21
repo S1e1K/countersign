@@ -11,6 +11,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import team
 import worker
 from rules import (

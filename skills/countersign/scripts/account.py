@@ -1,11 +1,16 @@
 """Attribute accepted outcomes separately from model usage. Local, no session access."""
 
 import argparse
+import sys
 import json
 import math
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
+
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rules import need, read, safe_id
 
@@ -30,9 +35,37 @@ def number(x):
     return type(x) in (int, float) and 0 <= x < 10**15 and math.isfinite(x)
 
 
+def context_cost(row):
+    """Sum per-call counters. No transcript, pricing assumptions or token estimation."""
+    chunks = row["calls"]
+    need(isinstance(chunks, list) and 1 <= len(chunks) <= 100000, "Expected measured calls")
+    names = ("input", "cached", "output")
+    for chunk in chunks:
+        need(
+            isinstance(chunk, dict) and set(chunk) == set(names)
+            and all(type(n) is int and 0 <= n < 10**15 for n in chunk.values())
+            and chunk["cached"] <= chunk["input"],
+            "Check per-call input, cached and output counts",
+        )
+    need(
+        all(sum(part[k] for part in chunks) == row[k] for k in names),
+        "Per-call counts do not reconcile with actor totals",
+    )
+    first = chunks[0]
+    return {
+        "calls": len(chunks),
+        "first_input": first["input"],
+        "first_uncached_input": first["input"] - first["cached"],
+        "later_input": row["input"] - first["input"],
+        "later_cached": row["cached"] - first["cached"],
+        "later_uncached_input": row["input"] - first["input"] - row["cached"] + first["cached"],
+        "output": row["output"],
+    }
+
+
 def usage(row):
     need(
-        isinstance(row, dict) and set(row) == TOKEN_FIELDS | {"spans"},
+        isinstance(row, dict) and set(row) - {"calls"} == TOKEN_FIELDS | {"spans"},
         "Expected token counts and spans",
     )
     for k in TOKEN_FIELDS:
@@ -138,6 +171,14 @@ def audit(data, target=None):
     for key in detail[lead]:
         values = [row[key] for row in detail.values()]
         totals[key] = sum(values) if None not in values else None
+    contexts = {}
+    for name, row in actors.items():
+        if "calls" in row:
+            contexts[name] = detail[name]["context_cost"] = context_cost(row)
+    combined = None
+    if len(contexts) == len(actors):
+        combined = {k: sum(x[k] for x in contexts.values()) for k in contexts[lead]}
+        combined["later_input_pct_of_tokens"] = share(combined["later_input"], totals["tokens"])
     seconds, peak, concurrent = overlap(actors, duration)
     checks = data["checks"]
     need(isinstance(checks, dict) and checks, "Provide independent checks")
@@ -194,6 +235,7 @@ def audit(data, target=None):
         "lead": lead,
         "seconds": duration,
         "usage": totals,
+        **({"context_cost": combined} if contexts else {}),
         "actors": detail,
         "peak_participants": peak,
         "overlap_seconds": concurrent,
@@ -210,19 +252,66 @@ def audit(data, target=None):
     }
 
 
+def matched(current, baseline):
+    """Compare two measurements of the same work without guessing what was redundant."""
+    a, b = audit(current), audit(baseline)
+    first, second = current["checks"], baseline["checks"]
+    need(first.keys() == second.keys() and
+         all(first[k]["before"] == second[k]["before"] for k in first),
+         "Use the same checks and starting outcomes")
+    lost = sorted(k for k in first if second[k]["after"] and not first[k]["after"])
+    gained = sorted(k for k in first if first[k]["after"] and not second[k]["after"])
+    accepted = all(x["after"] for checks in (first, second) for x in checks.values())
+    delta = {}
+    for key, value in a["usage"].items():
+        other = b["usage"][key]
+        delta[key] = None if None in (value, other) else value - other
+    result = {
+        "both_pass": accepted, "lost": lost, "gained": gained,
+        "seconds_delta": round(a["seconds"] - b["seconds"], 6),
+        "usage_delta": delta, "context_delta": None, "fixed_traffic": None,
+    }
+    # Only complete paired histories can explain the difference in three parts.
+    u, v = a.get("context_cost"), b.get("context_cost")
+    if u and v:
+        difference = {k: u[k] - v[k] for k in u if k != "later_input_pct_of_tokens"}
+        need(sum(difference[k] for k in ("first_input", "later_input", "output")) == delta["tokens"],
+             "Paired usage does not reconcile")
+        result["context_delta"] = difference
+    if accepted and u and delta["tokens"] is not None:
+        # Strictly below baseline. A negative allowance means later calls alone
+        # cannot close this gap with first inputs and outputs held unchanged.
+        fixed = u["first_input"] + u["output"]
+        capacity = b["usage"]["tokens"] - 1 - fixed
+        result["fixed_traffic"] = {
+            "first_input_plus_output": fixed,
+            "later_input": u["later_input"],
+            "later_input_budget_for_strict_win": capacity,
+            "must_remove_to_win": max(0, u["later_input"] - capacity),
+            "possible_by_later_input_alone": capacity >= 0,
+        }
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path)
+    parser.add_argument("--against", type=Path, help="Compare matched raw records, current minus baseline")
     parser.add_argument(
         "--target-seconds",
         type=float,
         help="Optional matched baseline or deadline for the helper time window",
     )
     args = parser.parse_args()
+    if args.against and args.target_seconds is not None:
+        parser.error("Choose either --against or --target-seconds")
     try:
+        current = read(args.record, 2_000_000)
+        data = (matched(current, read(args.against, 2_000_000)) if args.against
+                else audit(current, args.target_seconds))
         print(
             json.dumps(
-                audit(read(args.record, 2_000_000), args.target_seconds),
+                data,
                 indent=2,
                 sort_keys=True,
                 allow_nan=False,

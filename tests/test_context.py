@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts"))
-from context import payload, project, restore
+from context import payload, pin, project, restore
 from rules import digest, encode
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "skills" / "countersign" / "scripts"
@@ -39,6 +39,44 @@ class ContextTest(unittest.TestCase):
         }
         self.base = project(self.board, "editor")
         self.ack = digest(self.base)
+
+    def test_slice_keeps_original_endings_and_routing(self):
+        source = self.root / "book.txt"
+        source.write_bytes(b"\xef\xbb\xbftop\r\n" + "乙\u2028页\r\n".encode() + b"last")
+        args = [sys.executable, "-I", "-B", str(SCRIPTS/"context.py"), "pin",
+                str(source), "2", "2", "--to", "editor"]
+        fact = json.loads(subprocess.check_output(args))
+        self.assertEqual(fact, pin(source, [2,2], ["editor"]))
+        self.board["facts"] = {"row":fact}
+        view = project(self.board, "editor", self.root)
+        self.assertEqual(view["facts"]["row"],
+                         {"source":"book.txt#L2-L2", "text":"乙\u2028页\r\n"})
+        self.assertEqual(restore(payload(view)),view)
+        source.unlink()
+        self.assertEqual(project(self.board, "reader")["facts"], {})
+
+    def test_slice_invalidates_edits_not_unrelated_work(self):
+        f = self.root / "book.md"
+        f.write_bytes(b"old\nright\nside")
+        self.board["facts"] = {"note":pin(f,[2,2],["editor"])}
+        old = project(self.board, "editor", self.root)
+        f.write_bytes(b"new\nright\nrevision")
+        self.assertEqual(old,project(self.board,"editor",self.root))
+        f.write_bytes(b"new\nwrong\nrevision")
+        with self.assertRaisesRegex(ValueError,"excerpt changed"):
+            project(self.board, "editor", self.root)
+        self.board["facts"]["note"]["lines"] = [1,1]
+        self.assertRaises(ValueError,project,self.board,"editor",self.root)
+
+    def test_bad_ranges_and_private_content(self):
+        f = self.root / "book.txt"
+        f.write_bytes(b"head\npassword=private42\n")
+        for pair in ([True,1],[1,0],[0,1],[3,3],[2,2],[1,3],[1],[1,"2"]):
+            self.assertRaises(ValueError,pin,f,pair,["editor"])
+        fact=pin(f,[1,1],["editor"])
+        for field in ("lines","pin"):
+            self.board["facts"]={"note":{k:v for k,v in fact.items() if k!=field}}
+            self.assertRaises(ValueError,project,self.board,"editor",self.root)
 
     def test_projection_does_not_open_other_files(self):
         self.assertNotIn(b"index.txt", encode(self.base))

@@ -22,6 +22,20 @@ Allowed message categories are `assignment`, `return`, `question`, `revision`, `
 
 Review regressions and missing evidence first. Then compare elapsed time, total tokens, uncached input and output, user requests and unnecessary exchanges. `uncached_plus_output` is a volume measure. It does not estimate cost. Never rank contributors by output length or treat credited checks as internal decision weights.
 
+## Where did the context go?
+
+Each actor may also supply `calls`, an ordered list of **increments**, one object per measured model call. Use exactly `input`, `cached` and `output` in each object. If the provider supplies running totals, subtract the previous counters first, separately for each actor. Do not provide prompts or model responses. The three sums must match the actor's totals. Keep the field absent when per-call attribution is unknown.
+
+The optional `context_cost` separates the initial input of every participant from later inputs and output. Cached input is already included. Later input can include new evidence, tool results and previous context. Its size alone cannot identify duplicates. Compare paired accepted jobs and count actual questions and corrections separately. The whole-team breakdown stays null for partial coverage.
+
+## Can fewer reads close the gap?
+
+Run `python -B scripts/account.py team.json --against solo.json` on two raw records. Use the same task, starting state, acceptance checks, model, access and metering units. The program checks the names and initial outcomes. The operator must check comparability. All differences are current minus comparison. A negative time or token difference favors the current run. Look for lost checks first.
+
+With full per-call counts on both sides the change in total tokens equals the change in first inputs, later inputs and outputs added together. Cached tokens are already included. Later input can contain necessary tool results. No part of this arithmetic establishes waste or actual billing.
+
+For two fully passing deliveries with measured totals and per-call detail on the current side, `fixed_traffic` holds current first inputs and all output constant. Its later input budget is the comparison total minus those fixed counts minus one token. A negative budget means that even eliminating every later input would miss a strict win. In that case, reconsider the number of participants or the initial context. A nonnegative budget defines a target. It does not show that the reduction is safe. Recheck the result on fresh tasks and keep unknowns unknown.
+
 ## When did the extra hands arrive?
 
 For a measured team with complete helper spans, `handoff_clock` partitions elapsed time into time before the first helper starts, the union of intervals with a helper present, gaps in that union and time after the last helper finishes. It also reports the spread between first starts. Parallel intervals are counted only once. A missing helper clock or a solo run has no handoff breakdown. A lead can be working during any of these intervals.

@@ -1,10 +1,15 @@
 """Choose the smallest measured assignment for a repeat job. Offline, advisory only."""
 
 import argparse
+import sys
 from collections import Counter
 import json
 from pathlib import Path
 from statistics import median
+
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from experience import against_controls
 from rules import FILE, RESERVED, need, read, safe_id

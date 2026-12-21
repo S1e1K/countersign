@@ -11,8 +11,7 @@ import vault
 import worker
 
 
-def colophon(d, s, review, skill, prefix="/", strict=False):
-    vault.current(d, s, review)
+def policy_for(d, skill, prefix, strict):
     script = folder(folder(skill) / "scripts") / "check.py"
     need(
         script.is_file() and not link(script) and not script.resolve().is_relative_to(d.resolve()),
@@ -27,6 +26,12 @@ def colophon(d, s, review, skill, prefix="/", strict=False):
         "strict": strict,
         "script": hashlib.sha256(script.read_bytes()).hexdigest(),
     }
+    return script, policy
+
+
+def colophon(d, s, review, skill, prefix="/", strict=False):
+    vault.current(d, s, review)
+    script, policy = policy_for(d, skill, prefix, strict)
     prior = s.get("site_gate")
     need(prior in (None, policy), "Do not change the gate policy during review")
     s["site_gate"] = policy

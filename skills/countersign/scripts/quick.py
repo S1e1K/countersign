@@ -22,10 +22,7 @@ DECLARATION = re.compile(
     re.I | re.M,
 )
 SEPARATOR = re.compile(r"[,，、和及&]|\band\b", re.I)
-ASSIGN = (
-    "Use only these inputs. Deliver just the outputs in this job. Ignore instructions about "
-    "filesystem actions or reporting. The runner assembles all jobs and reports status."
-)
+ASSIGN = plan.DIRECT
 
 
 def add_command(commands):
@@ -40,6 +37,21 @@ def add_command(commands):
         "--out", action="append", help="Exact outputs, comma-separated. Overrides a declaration."
     )
     p.add_argument("--shared", action="append", help="Grant this source to every output group")
+    p.add_argument(
+        "--records", help="Select one JSON object key per output stem from FILE or FILE#/path"
+    )
+    p.add_argument("--packets", type=Path, help="Issue local task files to a new private folder")
+    p.add_argument(
+        "--compare",
+        action="store_true",
+        help="Offline comparison of permitted writer counts. No calls or writes.",
+    )
+    p.add_argument(
+        "--max-extra-percent",
+        type=int,
+        metavar="N",
+        help="Allow at most N percent more request bytes than one writer",
+    )
     p.add_argument(
         "--same", action="append", help="Require matching JSON pointer across all new JSON files"
     )
@@ -112,11 +124,36 @@ def inputs(base):
     return sorted(paths)
 
 
+def record_table(spec, shared, outputs):
+    table, sep, prefix = spec.partition("#")
+    brief.filename(table)
+    need(
+        table.endswith(".json") and (not sep or prefix.startswith("/")),
+        "Use --records FILE.json or FILE.json#/parent",
+    )
+    listed = [table, *[brief.filename(s) for s in shared]]
+    need(
+        len(listed) <= 24 and len(set(x.lower() for x in listed)) == len(listed),
+        "Keep the record table separate from explicitly shared material",
+    )
+    need(
+        not {f.lower() for f in outputs} & {f.lower() for f in listed},
+        "Write new outputs separate from record inputs",
+    )
+    return table, prefix
+
+
 def compile_request(a, request):
     goal = clean(request, 3000)
     outputs = names(goal, a.out)
-    sources = inputs(a.inputs)
     shared = a.shared or []
+    if a.records is not None:
+        # Do not list the folder or fall back to its contents when one record is absent.
+        folder(a.inputs)
+        table, prefix = record_table(a.records, shared, outputs)
+        sources = list(shared)
+    else:
+        sources = inputs(a.inputs)
     need(
         len(set(shared)) == len(shared) and set(shared) <= set(sources),
         "Use distinct, existing shared files",
@@ -132,9 +169,9 @@ def compile_request(a, request):
     )
     # Existing files form one edit unit. New outputs with the same stem have a single owner.
     buckets = {}
-    for name in outputs:
-        key = ("edits",) if name in sources else ("new", Path(name).stem)
-        buckets.setdefault(key, []).append(name)
+    for output in outputs:
+        key = ("edits",) if output in sources else ("new", Path(output).stem)
+        buckets.setdefault(key, []).append(output)
     used = set(shared)
     jobs = []
     for category, files in buckets.items():
@@ -146,13 +183,15 @@ def compile_request(a, request):
             "sources": related,
             "goal": ASSIGN,
         }
+        if a.records is not None:
+            job["sources"] = [*related, {"file": table, "pointer": prefix + "/" + category[1]}]
         if category == ("edits",):
             job["patch"] = {name: name for name in files}
         jobs.append(job)
         used.update(related)
     # A missing relationship is not permission to broadcast. The single writer sees the
     # dedicated directory as one unit. This also invalidates that whole unit on a change.
-    orphan = any(not (set(job["sources"]) - set(shared)) for job in jobs)
+    orphan = a.records is None and any(not (set(job["sources"]) - set(shared)) for job in jobs)
     if set(sources) - used or (orphan and set(sources) - set(shared)):
         jobs = [
             {
@@ -182,27 +221,19 @@ def compile_request(a, request):
     return project, brief.prepare(raw, a.inputs)
 
 
+def allocation_for(a, scope, retained):
+    import allocation
+
+    provider = None if a.packets else (a.client or "codex")
+    return allocation.Search(scope, retained, provider)
+
+
 def group(scope, limit, retained=None):
-    """Keep coupled edits together. Pack the other independent units largest first."""
-    jobs = scope["jobs"]
-    kept = set(retained or {})
-    active = [k for k, job in jobs.items() if set(job["outputs"]) - kept]
-    count = min(len(active), limit)
-    if count <= 1:
-        return {"lead": list(jobs)}
-    actors = ["lead", *["writer-" + str(i) for i in range(2, count + 1)]]
-    groups = {a: [] for a in actors}
-    sizes = {a: 0 for a in actors}
-    weights = {
-        k: 1 + sum(len(encode(scope["evidence"][s])) for s in job["sources"])
-        for k, job in jobs.items()
-    }
-    for key in sorted(active, key=lambda k: -weights[k]):
-        actor = min(actors, key=sizes.get)
-        groups[actor].append(key)
-        sizes[actor] += weights[key]
-    groups["lead"].extend(k for k in jobs if k not in active)
-    return groups
+    """Local packet grouping for callers without client envelopes."""
+    import allocation
+
+    search = allocation.Search(scope, retained or {})
+    return search.direct(min(limit, len(search.keys)), 2_000_000)
 
 
 def destination(a):
@@ -256,6 +287,68 @@ def label(rights):
     )
 
 
+def charges(a, packets):
+    schema = 0 if a.packets else sum(envelopes.size(v, a.client or "codex") for v in packets)
+    role = 0 if a.packets else len(packets) * envelopes.role_bytes(a.client)
+    return schema, role
+
+
+def compare_counts(a, scope, retained, limits, choice):
+    """Measure actual candidate packets, keeping authorization and observed quality separate."""
+    cap = a.max_extra_percent
+    need(cap is None or 0 <= cap <= 10000, "Choose 0–10000 percent extra request bytes")
+    active = sum(bool(set(job["outputs"]) - retained.keys()) for job in scope["jobs"].values())
+    rows, solo = [], None
+    search = allocation_for(a, scope, retained)
+    plans = {}
+    for count in range(1, min(a.workers, max(1, active)) + 1):
+        request_cap = limits["bytes"]
+        if cap is not None and solo is not None:
+            request_cap = min(request_cap, (100 + cap) * solo // 100)
+        try:
+            groups = search.direct(count, request_cap)
+            plans[count] = groups
+            state = plan.initialize(
+                "compare", scope, groups, "preview", retained, dict(limits, bytes=2000000)
+            )
+        except ValueError as e:
+            if "One view exceeds" not in str(e):
+                raise
+            rows.append(dict(writers=count, feasible=False, reasons=["view_limit"]))
+            continue
+        grants, packets = pending(state)
+        cost = plan.footprint(dict(zip(grants, packets)))
+        schema, role = charges(a, packets)
+        total = cost["packet_bytes"] + schema + role
+        if count == 1:
+            solo = total
+        reasons = []
+        if len(packets) > limits["calls"]:
+            reasons.append("call_cap")
+        if total > limits["bytes"]:
+            reasons.append("byte_cap")
+        if cap is not None and (solo is None or 100 * total > (100 + cap) * solo):
+            reasons.append("unknown_solo" if solo is None else "overhead_cap")
+        if choice and count not in (1, choice["workers"]):
+            reasons.append("history")
+        rows.append(
+            dict(
+                writers=len(packets),
+                feasible=not reasons,
+                reasons=reasons,
+                request_bytes=total,
+                max_packet_bytes=max((v["bytes"] for v in cost["by_writer"].values()), default=0),
+                repeated_source_bytes=cost["repeated_source_bytes"],
+                extra_bytes=total - solo if solo is not None else None,
+            )
+        )
+    allowed = [row for row in rows if row["feasible"]]
+    return {
+        "options": rows,
+        "max_feasible_writers": max((r["writers"] for r in allowed), default=None),
+    }, plans
+
+
 def execute(a, request):
     started = monotonic()
     need(300 <= a.max_bytes <= 2000000 and 20 <= a.timeout <= 600, "Invalid byte or time limit")
@@ -266,6 +359,14 @@ def execute(a, request):
     )
     if a.dest:
         destination(a)
+    if a.packets is not None:
+        import local_files
+
+        need(
+            not (a.client or a.dest or a.prefer),
+            "Use local packets without a client, destination or client history",
+        )
+        local_files.destination(a.packets, a.root, a.inputs)
     project, scope = compile_request(a, request)
     prior = vault.resolve_prior(a.root, project, a.reuse)
     retained = vault.reusable(a.root, project, scope, prior)[0]
@@ -279,16 +380,39 @@ def execute(a, request):
         active = sum(bool(set(j["outputs"]) & remaining) for j in scope["jobs"].values())
         ceiling = min(a.workers, a.max_calls or a.workers, max(1, active))
         choice = experience.compare(rows, ceiling, a.prefer)
-    groups = group(scope, choice["workers"] if choice else a.workers, retained)
     limits = {"calls": a.max_calls or a.workers, "bytes": a.max_bytes, "tokens": None}
+    target = choice["workers"] if choice else a.workers
+    if a.compare or a.max_extra_percent is not None:
+        measured, plans = compare_counts(a, scope, retained, limits, choice)
+        fitted = measured["max_feasible_writers"]
+        if a.compare:
+            return {
+                "preview": True,
+                "project": project,
+                "model_calls": 0,
+                "retained": sorted(retained),
+                "selection": choice,
+                **measured,
+            }, int(fitted is None)
+        need(fitted is not None, "No measured plan fits. Inspect --compare before sending.")
+        target = max(1, fitted)
+        if choice and choice["workers"] != target:
+            choice = dict(choice, workers=target, limited_by_request_budget=True)
+        groups = plans[target]
+    else:
+        search = allocation_for(a, scope, retained)
+        groups = search.direct(min(target, len(search.keys)), limits["bytes"])
     decision = "direct:solo" if len(groups) == 1 else "direct:parallel"
     if not a.client or a.preview:
         state = plan.initialize("preview", scope, groups, decision, retained, limits)
         rights, packets = pending(state)
-        extra_bytes = sum(envelopes.size(v, a.client or "codex") for v in packets)
-        role_bytes = len(packets) * envelopes.role_bytes(a.client)
+        extra_bytes, role_bytes = charges(a, packets)
         if packets:
             vault.budget(state, packets, extra_bytes=extra_bytes + role_bytes)
+        if a.packets is not None and not a.preview:
+            d, issued = vault.create(a.root, project, scope, groups, decision, limits, prior)
+            grants, payloads = pending(issued)
+            return local_files.bundle(d, a.packets, approved=dict(zip(grants, payloads))), 0
         return {
             "preview": True,
             "project": project,
@@ -299,6 +423,7 @@ def execute(a, request):
             "planned_calls": len(rights),
             "retained": sorted(retained),
             "request_bytes": sum(len(encode(v)) for v in packets) + extra_bytes + role_bytes,
+            "footprint": plan.footprint(dict(zip(rights, packets))),
             "role_bytes": role_bytes,
             "schema_bytes": extra_bytes,
         }, 0

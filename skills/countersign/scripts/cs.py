@@ -7,6 +7,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import brief
 import clients
 import envelopes
@@ -16,6 +20,8 @@ import decisions
 import delta
 import plan
 import quick
+import triage
+import recheck
 import vault
 import worker
 from rules import decode, encode, need, safe_id
@@ -133,6 +139,16 @@ def parser():
     app = argparse.ArgumentParser(description=__doc__)
     commands = app.add_subparsers(required=True, dest="action")
     quick.add_command(commands)
+    p = commands.add_parser("layout", help="Compare legal local assignments before issuing a brief")
+    p.add_argument("--brief", required=True)
+    p.add_argument("--sources", type=Path)
+    p.add_argument("--allow", action="append", required=True, metavar="HELPER=JOB,JOB")
+    p.add_argument("--max-bytes", type=int, default=160000)
+    p.add_argument("--root", type=Path, default=vault.ROOT)
+    triage.commands(commands)
+    p = commands.add_parser("recheck", help="Plan a bounded check after one row changes")
+    p.add_argument("board", type=Path)
+    p.add_argument("--method", choices=("forward", "relative"), default="forward")
     delta.add_command(commands)
     commands.add_parser(
         "doctor", help="Offline correction, stale reply, join, acceptance and recovery checks"
@@ -154,7 +170,10 @@ def parser():
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--brief", help="JSON file or - for stdin")
     source.add_argument("--goal", help="One small assignment, no JSON setup")
-    p.add_argument("--source", action="append")
+    p.add_argument("--source", action="append", help="FILE or FILE.json#/key with --goal")
+    p.add_argument(
+        "--preview", action="store_true", help="Check writer views and bytes without dispatch"
+    )
     p.add_argument("--out", action="append")
     p.add_argument("--sources", type=Path)
     p.add_argument("--root", type=Path, default=vault.ROOT)
@@ -183,6 +202,8 @@ def parser():
         "status": "Read compact status",
         "send": "Use explicitly selected clients",
         "issue": "Issue exactly one view",
+        "bundle": "Issue ready writers directly to a new local folder",
+        "collect": "Collect checked local writer replies without printing their contents",
         "revoke": "Invalidate an outstanding writer ticket",
         "receive": "Check a ticket and stage files",
         "revise": "Reopen named files",
@@ -198,6 +219,10 @@ def parser():
     }.items():
         p = commands.add_parser(name, help=desc)
         p.add_argument("run", type=Path)
+        if name in ("bundle", "collect"):
+            p.add_argument("folder", type=Path)
+        if name == "bundle":
+            p.add_argument("--writer", action="append")
         if name in ("available", "claim"):
             p.add_argument("actor")
         if name == "claim":
@@ -233,8 +258,23 @@ def parser():
             )
         if name in ("review", "inspect"):
             p.add_argument("--spec", required=True)
-        if name == "gate":
-            p.add_argument("--colophon", type=Path, required=True, help="Trusted skill directory")
+        if name == "collect":
+            p.add_argument(
+                "--summary",
+                action="store_true",
+                help="Keep exceptions and stage checks, omit closed lanes",
+            )
+            p.add_argument(
+                "--wait",
+                type=int,
+                default=0,
+                metavar="SECONDS",
+                help="Wait locally for file replies",
+            )
+        if name in ("gate", "collect"):
+            p.add_argument(
+                "--colophon", type=Path, required=name == "gate", help="Trusted skill directory"
+            )
             p.add_argument("--strict", action="store_true")
             p.add_argument("--base-path", default="/")
         if name == "serve":
@@ -248,6 +288,12 @@ def parser():
 
 
 def start(a):
+    from record_view import shorthand
+
+    need(
+        not a.preview or not (a.client or a.finish),
+        "Preview the local assignment without clients or a closing slot",
+    )
     need(a.finisher is None or a.finish, "Use --finisher only with --finish")
     need(not a.after_all or a.finish, "Use --after-all only with --finish")
     need(
@@ -266,7 +312,7 @@ def start(a):
                     "id": "main",
                     "goal": "Deliver the requested result",
                     "outputs": a.out or ["result.md"],
-                    "sources": a.source or [],
+                    "sources": [shorthand(s) for s in a.source or []],
                 }
             ],
         }
@@ -282,6 +328,23 @@ def start(a):
         "Invalid budget limits",
     )
     limits = {"calls": a.max_calls, "bytes": a.max_bytes, "tokens": a.stop_tokens}
+    pool = changes.grants(a.allow, groups)
+    if a.preview:
+        scope = decisions.attach(a.root / raw["project"], scope)
+        retained = vault.reusable(a.root, raw["project"], scope, a.reuse)[0]
+        state = plan.initialize("preview", scope, groups, decision, retained, limits)
+        rights, packets = quick.pending(state)
+        need(len(packets) <= limits["calls"], "Initial writers exceed the call cap")
+        return None, {
+            "preview": True,
+            "project": raw["project"],
+            "grants": rights,
+            "route": decision,
+            "retained": sorted(retained),
+            "planned_calls": len(packets),
+            "model_calls": 0,
+            "footprint": plan.footprint(dict(zip(rights, packets))),
+        }
     return vault.create(
         a.root,
         raw["project"],
@@ -290,7 +353,7 @@ def start(a):
         decision,
         limits,
         a.reuse,
-        changes.grants(a.allow, groups),
+        pool,
     )
 
 
@@ -348,8 +411,22 @@ def send(a, d, approved=None):
 
 def execute(a):
     op = a.action
+    if op == "recheck":
+        return recheck.pick(load(a.board, 2000000), a.method), 0
+    if op == "triage":
+        return triage.triage(load(a.board, 2000000), a.budget, a.owner), 0
+    if op == "replay":
+        return triage.replay(load(a.board, 2000000)), 0
     if op == "diff":
         return delta.inspect(a), 0
+    if op == "layout":
+        import allocation
+
+        raw = load(a.brief)
+        scope = brief.prepare(raw, a.sources)
+        scope = decisions.attach(a.root / raw["project"], scope)
+        row = allocation.layouts(scope, a.allow, a.max_bytes)
+        return row, int(not row["feasible"])
     if op == "work":
         return quick.execute(a, load_text(a.request, 12000))
     if op == "doctor":
@@ -364,7 +441,18 @@ def execute(a):
         return vault.resume(a.root, a.project), 0
     if op == "start":
         d, s = start(a)
+        if a.preview:
+            return s, 0
         return send(a, d) if a.client else (vault.status(d, s), 0)
+    if op in ("bundle", "collect"):
+        import local_files
+
+        if op == "bundle":
+            return local_files.bundle(a.run, a.folder, a.writer), 0
+        result, code = local_files.collect(
+            a.run, a.folder, wait=a.wait, colophon=a.colophon, prefix=a.base_path, strict=a.strict
+        )
+        return (local_files.summary(result) if a.summary else result), code
     if op in ("send", "inspect"):
         return send(a, a.run)
     if op == "serve":

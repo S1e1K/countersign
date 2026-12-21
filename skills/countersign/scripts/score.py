@@ -1,10 +1,15 @@
 """Score paired trials. Never turns synthetic packet sizes into billing estimates."""
 
 import argparse
+import sys
 import json
 import math
 import statistics
 from pathlib import Path
+
+# Isolated Python omits the script directory. Resolve only this trusted installation.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rules import decode, link, need
 

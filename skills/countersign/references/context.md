@@ -20,6 +20,14 @@ The lead maintains one private UTF-8 JSON object. Use [short IDs and flat text f
 
 Every owner gets every rule. Keep the owners of both sides of an interface on the same contract. If a requirement depends on missing text, retrieve that specific evidence before acting. Keep speculative notes separate from approved facts. A list of paths can be cheaper than sending text to a reader with local access.
 
+## Pin a passage
+
+For long files with a clear boundary, run `python -B scripts/context.py pin evidence/source.txt FIRST LAST --to editor`. Use inclusive line numbers starting at 1. Repeat `--to` for other authorized readers. Store the returned object as one fact. It records the location and digest without the text.
+
+The view reads the selected lines again and stops on a mismatch. A change elsewhere can leave the digest valid. Recheck the surrounding requirements when scope changes. Include definitions, exceptions, units and dependencies as additional facts, or send the whole file when their boundaries are unclear. The pin checks content, not permission or completeness.
+
+Use UTF-8 with LF or CRLF, up to 2,000,000 bytes per source and 80,000 characters per selection. Line endings are part of the check. Keep the board and original files private.
+
 ## Use locally
 
 Run from the installed skill. The commands write compact UTF-8 JSON to standard output. Capture it as UTF-8 in private storage when needed. In older Windows shells use a UTF-8-aware consumer.
