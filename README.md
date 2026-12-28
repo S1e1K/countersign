@@ -1,6 +1,6 @@
 # Countersign
 
-[中文](README.zh-CN.md) · [Changing an order](benchmarks/packing/README.md) · [Parallel repairs](benchmarks/repairs/README.md) · [Skill](skills/countersign/SKILL.md)
+[中文](README.zh-CN.md) · [Changing an order](benchmarks/packing/README.md) · [Parallel repairs](benchmarks/repairs/README.md) · [Skill](skills/countersign/SKILL.md) · [Standalone engine · R39](skills/countersign/engine/README.md)
 
 **Multi-agent orchestration and incremental scheduling**
 
@@ -9,6 +9,8 @@ Route work by dependency, validate returns by revision and reschedule only the b
 ## Selective reassignment · 33.3% fewer median tokens
 
 In [three paired runs](benchmarks/packing/README.md), one of three depots received a correction during processing. Selective reassignment cut model calls from six to four per run against a full restart. Both policies passed every delivery check. This comparison isolates two scheduling policies inside Countersign.
+
+Multi-agent orchestration. Across [three parallel repair trials](benchmarks/repairs/README.md), Countersign used 45% fewer median tokens and took 12.7% less median time than Superpowers.
 
 ## Project installation
 

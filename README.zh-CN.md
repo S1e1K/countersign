@@ -1,6 +1,6 @@
 # Countersign
 
-[English](README.md) · [中途改单](benchmarks/packing/README.md) · [并行修复](benchmarks/repairs/README.md) · [技能入口](skills/countersign/SKILL.md)
+[English](README.md) · [中途改单](benchmarks/packing/README.md) · [并行修复](benchmarks/repairs/README.md) · [技能入口](skills/countersign/SKILL.md) · [独立引擎 · R39](skills/countersign/engine/README.md)
 
 **多智能体编排与增量调度**
 
@@ -9,6 +9,8 @@
 ## 局部重派 · Token 中位数降低 33.3%
 
 [三轮配对实验](benchmarks/packing/README.md)中，三个站点并行处理订单，执行期间只有一个站点收到修订。与整批重启相比，每轮模型调用从 6 次降至 4 次，两种策略均通过全部验收。该结果衡量同一系统的两种重派策略。
+
+多智能体协作调度。对阵 Superpowers，[三轮并行修复](benchmarks/repairs/README.md)，Token 用量中位数少了 **45%**，耗时中位数少了 **12.7%**。
 
 ## 项目安装
 
